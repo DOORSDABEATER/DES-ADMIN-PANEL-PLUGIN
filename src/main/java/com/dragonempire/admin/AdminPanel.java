@@ -470,6 +470,8 @@ public final class AdminPanel extends JavaPlugin implements Listener, TabExecuto
                         rows.add("Set next delay for: " + c.name + "|CHAIN_DELAY_PROMPT|" + c.name);
                         rows.add("Rename: " + c.name + "|CHAIN_RENAME_PROMPT|" + c.name);
                         rows.add("Delete: " + c.name + "|CHAIN_DELETE|" + c.name);
+                        for(int step=0;step<c.steps.size();step++)
+                            rows.add("Remove step "+(step+1)+" from "+c.name+"|CHAIN_STEP_REMOVE|"+c.name+"|"+step);
                     }
                 }
                 case "DAILY" -> {
@@ -482,11 +484,14 @@ public final class AdminPanel extends JavaPlugin implements Listener, TabExecuto
                     for (RuleEntry rule : IMPORTANT_RULES)
                         rows.add("Toggle " + rule.name + " (currently " + ruleStatus(rule.rule) + ")|RULE|" + rule.name);
                     rows.add("Set custom coordinate destination|TP_COORDS_PROMPT|");
+                    rows.add("Run selected teleport destination|RUN_TP|");
                     rows.add("Save current location as shared waypoint|SAVE_WAYPOINT_PROMPT|");
                     for (Waypoint w : waypoints.values())
                         rows.add("Teleport to waypoint: " + w.name + "|WAYPOINT|" + w.id);
-                    for (Player online : Bukkit.getOnlinePlayers())
+                    for (Player online : Bukkit.getOnlinePlayers()) {
                         rows.add("Teleport yourself to " + online.getName() + "|TP_PLAYER|" + online.getUniqueId());
+                        rows.add("Teleport " + online.getName() + " to you|TP_TO_ME|" + online.getUniqueId());
+                    }
                 }
                 case "ACCOUNTS" -> {
                     for (OfflinePlayer target : knownPlayers()) {
@@ -591,6 +596,16 @@ public final class AdminPanel extends JavaPlugin implements Listener, TabExecuto
                 case "CHAIN_DELETE" -> {
                     Profile pr=profile(player.getUniqueId()); if(pr.chains.remove(parts[2])!=null){saveProfile(player.getUniqueId());logActivity(player,"COMMAND CHAIN","Deleted "+parts[2]+" via client panel");}
                 }
+                case "CHAIN_STEP_REMOVE" -> {
+                    Chain chain=profile(player.getUniqueId()).chains.get(parts[2]);
+                    int step=Integer.parseInt(parts[3]);
+                    if(chain!=null&&step>=0&&step<chain.steps.size()){chain.steps.remove(step);saveProfile(player.getUniqueId());}
+                }
+                case "RUN_TP" -> runDailyTp(player);
+                case "TP_TO_ME" -> {
+                    Player target=Bukkit.getPlayer(UUID.fromString(parts[2]));
+                    if(target!=null){target.teleport(player.getLocation());logActivity(player,"TELEPORT","Teleported "+target.getName()+" to admin via client panel");}
+                }
                 case "TP_PLAYER" -> {
                     Player target=Bukkit.getPlayer(UUID.fromString(parts[2])); if(target!=null){player.teleport(target.getLocation());logActivity(player,"TELEPORT","Teleported to "+target.getName()+" via client panel");}
                 }
@@ -640,7 +655,7 @@ public final class AdminPanel extends JavaPlugin implements Listener, TabExecuto
             bridge.sendTo(player,"NOTICE\tAction completed");
             if (bridge.isConnected(player)) {
                 String refresh = switch (action) {
-                    case "CHAIN_CREATE_PROMPT","CHAIN_ADD_PROMPT","CHAIN_DELAY_PROMPT","CHAIN_RENAME_PROMPT","CHAIN_RUN","CHAIN_DELETE" -> "CHAINS";
+                    case "CHAIN_CREATE_PROMPT","CHAIN_ADD_PROMPT","CHAIN_DELAY_PROMPT","CHAIN_RENAME_PROMPT","CHAIN_RUN","CHAIN_DELETE","CHAIN_STEP_REMOVE" -> "CHAINS";
                     case "CUSTOM_CREATE_PROMPT","CUSTOM_EDIT_PROMPT","CUSTOM_TOGGLE","CUSTOM_DELETE","CUSTOM_RUN","ABUSE" -> "ABUSE";
                     case "ACCOUNT" -> "ACCOUNTS";
                     default -> "DAILY";
