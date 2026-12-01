@@ -16,8 +16,10 @@ repositories {
 
 dependencies {
     minecraft 'com.mojang:minecraft:26.2'
-    modImplementation 'net.fabricmc:fabric-loader:0.19.3'
-    modImplementation 'net.fabricmc.fabric-api:fabric-api:0.155.2+26.2'
+    // Minecraft 26.1+ uses the unobfuscated Loom pipeline, so modImplementation
+    // configurations are not created. Fabric dependencies use regular configurations.
+    implementation 'net.fabricmc:fabric-loader:0.19.3'
+    implementation 'net.fabricmc.fabric-api:fabric-api:0.155.2+26.2'
 }
 
 java {
