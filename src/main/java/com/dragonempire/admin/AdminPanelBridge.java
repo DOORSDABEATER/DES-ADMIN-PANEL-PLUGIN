@@ -34,6 +34,8 @@ final class AdminPanelBridge implements PluginMessageListener {
         return true;
     }
 
+    boolean isConnected(Player player) { return connectedClients.contains(player.getUniqueId()); }
+
     void forget(Player player) {
         connectedClients.remove(player.getUniqueId());
     }
