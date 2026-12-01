@@ -51,6 +51,7 @@ public final class AdminPanelScreen extends Screen {
         int panelW = Math.min(650, width - 36);
         int left = (width - panelW) / 2;
         int top = Math.max(18, (height - Math.min(390, height - 36)) / 2);
+        int panelH = Math.min(390, height - 36);
         int navY = top + 76;
         int navX = left + 18;
         int navW = Math.max(70, (panelW - 36 - 4 * 6) / 5);
@@ -65,8 +66,10 @@ public final class AdminPanelScreen extends Screen {
                 .bounds(left + panelW - 92, top + 18, 76, 22).build());
 
         if (!loaded) DESAdminClient.requestPage(page);
-        int rowY = top + 145;
-        int shown = Math.min(rows.size(), 8);
+        int rowY = top + 142;
+        int rowStep = Math.max(21, Math.min(25, (panelH - 166) / 6));
+        int buttonH = Math.min(22, rowStep - 2);
+        int shown = Math.min(rows.size(), 6);
         for (int i = 0; i < shown; i++) {
             String[] fields = rows.get(i);
             String label = fields[0];
@@ -75,7 +78,7 @@ public final class AdminPanelScreen extends Screen {
             String extra = fields.length > 3 ? fields[3] : "";
             addRenderableWidget(Button.builder(Component.literal(label), button ->
                     activate(action, arg, extra))
-                    .bounds(left + 30, rowY + i * 27, panelW - 60, 23).build());
+                    .bounds(left + 30, rowY + i * rowStep, panelW - 60, buttonH).build());
         }
     }
 
@@ -118,15 +121,15 @@ public final class AdminPanelScreen extends Screen {
         graphics.fill(left + 16, top + 16, left + 20, top + 52, CYAN);
         graphics.text(font, Component.literal("DRAGON EMPIRE"), left + 30, top + 16, TEXT);
         graphics.text(font, Component.literal("ADMINISTRATION // CLIENT CONSOLE"), left + 30, top + 34, MUTED);
-        graphics.text(font, Component.literal("● LINK READY"), left + panelW - 112, top + 25, CYAN);
+        graphics.text(font, Component.literal("● LINK READY"), left + panelW - 190, top + 25, CYAN);
         graphics.fill(left + 14, top + 108, left + panelW - 14, top + panelH - 16, PANEL);
         graphics.text(font, Component.literal(page), left + 30, top + 122, CYAN);
         if (!loaded) {
             graphics.text(font, Component.literal("REQUESTING LIVE SERVER DATA..."), left + 30, top + 155, TEXT);
         } else if (rows.isEmpty()) {
             graphics.text(font, Component.literal("No entries available on this page."), left + 30, top + 158, MUTED);
-        } else if (rows.size() > 8) {
-            graphics.text(font, Component.literal("Showing 8 of " + rows.size() + " entries."), left + 30, top + panelH - 31, MUTED);
+        } else if (rows.size() > 6) {
+            graphics.text(font, Component.literal("More entries available — use page navigation."), left + 30, top + panelH - 31, MUTED);
         }
 
         // Render buttons and other widgets above the custom panel backgrounds.
