@@ -515,7 +515,7 @@ public final class AdminPanel extends JavaPlugin implements Listener, TabExecuto
                 }
                 default -> rows.add("Unknown page|INFO|");
             }
-            int pageSize=6;
+            int pageSize=4;
             if(rows.size()>pageSize){
                 int start=Math.min(pageIndex*pageSize,Math.max(0,rows.size()-1));
                 List<String> visible=new ArrayList<>(rows.subList(start,Math.min(start+pageSize,rows.size())));
