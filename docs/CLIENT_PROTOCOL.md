@@ -1,6 +1,6 @@
 # Admin Panel Client Protocol
 
-Status: the first Paper-side transport handshake is implemented. The Fabric client and feature/action handlers are not implemented yet.
+Status: the Paper-side transport handshake and first Fabric 26.2 client shell are implemented. Server page-data and feature/action handlers are not implemented yet.
 
 ## Scope
 
@@ -65,7 +65,7 @@ The Paper bridge rejects empty or oversized packets and ignores unknown protocol
 - Return explicit failure responses; do not optimistically show that an action succeeded.
 - Do not replace global Minecraft GUI textures, fonts, or other plugins' inventories. Any visual assets must be namespaced and used only by the Admin Panel screen.
 
-## Versioned client artifacts
+## Current Fabric 26.2 client shell\n\nThe first companion client artifact is built from `fabric-client-26.2/`. It registers the `desadmin:ui` raw plugin-message payload, sends `HELLO<TAB>1` on connection, accepts `READY<TAB>1` and `OPEN<TAB>1`, and displays a custom dark graphite/cyan Admin Panel screen. The navigation tabs currently switch local placeholder pages only; no privileged action is sent until its matching Paper handler exists. The screen uses vanilla GUI rendering APIs and does not replace global textures or fonts.\n\n## Versioned client artifacts
 
 Build separate Fabric artifacts for:
 - Fabric 1.21.11 (Java 21; remapped Loom line).
