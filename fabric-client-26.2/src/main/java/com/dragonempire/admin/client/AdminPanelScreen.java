@@ -96,7 +96,7 @@ public final class AdminPanelScreen extends Screen {
             case "ACCOUNT" -> DESAdminClient.runAction("ACCOUNT", arg, extra);
             default -> { }
         }
-        if (!"INFO".equals(action)) DESAdminClient.requestPage(page);
+
     }
 
     @Override
