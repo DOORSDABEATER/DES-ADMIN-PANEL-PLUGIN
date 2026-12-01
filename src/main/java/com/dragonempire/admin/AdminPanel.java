@@ -510,7 +510,12 @@ public final class AdminPanel extends JavaPlugin implements Listener, TabExecuto
                     setServerTime(time); logActivity(player,"TIME",parts[2]+" via client panel");
                 }
                 case "RULE" -> {
-                    for (RuleEntry rule : IMPORTANT_RULES) if (rule.name.equals(parts[2])) { toggleRule(player,rule); break; }
+                    for (RuleEntry rule : IMPORTANT_RULES) if (rule.name.equals(parts[2])) {
+                        boolean turnOn=!isRuleEnabledInAllWorlds(rule.rule);
+                        for(World world:Bukkit.getWorlds()) world.setGameRule(rule.rule,turnOn);
+                        logActivity(player,"GAMERULE",rule.name+" set to "+(turnOn?"ON":"OFF")+" via client panel");
+                        break;
+                    }
                 }
                 case "GODFIX" -> {
                     int fixed=0;
@@ -544,14 +549,38 @@ public final class AdminPanel extends JavaPlugin implements Listener, TabExecuto
                 case "WAYPOINT" -> {
                     Waypoint waypoint=waypoints.get(parts[2]); if(waypoint!=null&&waypoint.location()!=null){player.teleport(waypoint.location());logActivity(player,"TELEPORT","Teleported to waypoint "+waypoint.name+" via client panel");}
                 }
-                case "SAVE_WAYPOINT" -> saveWaypoint(player,"Waypoint-"+(waypoints.size()+1),player.getLocation());
+                case "SAVE_WAYPOINT" -> {
+                    String name="Waypoint-"+(waypoints.size()+1);
+                    String waypointId=UUID.randomUUID().toString();
+                    Location loc=player.getLocation();
+                    waypoints.put(waypointId,new Waypoint(waypointId,name,loc.getWorld().getName(),loc.getX(),loc.getY(),loc.getZ()));
+                    saveWaypoints();
+                    logActivity(player,"WAYPOINT","Saved shared waypoint "+name+" from client panel");
+                }
                 case "ACCOUNT" -> {
                     OfflinePlayer target=Bukkit.getOfflinePlayer(UUID.fromString(parts[2]));
                     switch(parts[3]) {
                         case "KICK" -> {Player online=target.getPlayer();if(online!=null){online.kickPlayer(ChatColor.RED+"Kicked by an administrator.");logActivity(player,"KICK",accountName(target));}}
-                        case "MUTE" -> toggleMute(player,target);
-                        case "BAN" -> toggleBan(player,target);
-                        case "WHITELIST" -> toggleWhitelist(player,target);
+                        case "MUTE" -> {
+                            UUID uid=target.getUniqueId();
+                            if(mutedPlayers.remove(uid)){logActivity(player,"UNMUTE",accountName(target));}
+                            else {mutedPlayers.add(uid);logActivity(player,"MUTE",accountName(target));}
+                            saveMutedPlayers();
+                        }
+                        case "BAN" -> {
+                            String targetName=target.getName();
+                            if(targetName!=null&&Bukkit.getBanList(BanList.Type.NAME).isBanned(targetName)){
+                                Bukkit.getBanList(BanList.Type.NAME).pardon(targetName);logActivity(player,"UNBAN",targetName);
+                            } else if(targetName!=null) {
+                                Bukkit.getBanList(BanList.Type.NAME).addBan(targetName,"Banned by "+player.getName(),null,player.getName());
+                                Player online=target.getPlayer();if(online!=null)online.kickPlayer(ChatColor.RED+"You are banned from this server.");
+                                logActivity(player,"BAN",targetName);
+                            }
+                        }
+                        case "WHITELIST" -> {
+                            boolean add=!target.isWhitelisted();target.setWhitelisted(add);
+                            logActivity(player,"WHITELIST",accountName(target)+" "+(add?"added":"removed"));
+                        }
                         case "TP" -> {Player online=target.getPlayer();if(online!=null){player.teleport(online.getLocation());logActivity(player,"TELEPORT","Teleported to "+online.getName());}}
                         case "INFO" -> {PlayerRecord r=record(target.getUniqueId());player.sendMessage(PREFIX+ChatColor.AQUA+accountName(target)+" | first join: "+date(r.firstJoin)+" | last join: "+date(r.lastJoin)+" | playtime: "+duration(r.totalPlayMillis)+" | deaths: "+r.deaths+" | kills: "+r.kills);}
                         default -> { return; }
