@@ -438,21 +438,31 @@ public final class AdminPanel extends JavaPlugin implements Listener, TabExecuto
                     rows.add("Open Activity Log|PAGE|ACTIVITY");
                 }
                 case "ABUSE" -> {
+                    rows.add("Create private custom command|CUSTOM_CREATE_PROMPT|");
                     rows.add("Thunder Call|ABUSE|THUNDER_CALL");
                     rows.add("Launch|ABUSE|LAUNCH");
                     rows.add("Inferno|ABUSE|INFERNO");
                     rows.add("Random Teleport|ABUSE|RANDOM_TP");
                     for (AbuseCommand c : abuseCommands.values()) {
-                        if (c.shared || c.owner.equals(player.getUniqueId()))
+                        if (c.shared || c.owner.equals(player.getUniqueId())) {
                             rows.add((c.shared ? "[SHARED] " : "[PRIVATE] ") + c.name + "|CUSTOM_RUN|" + c.id);
+                            if (c.owner.equals(player.getUniqueId()) || player.hasPermission("dragonempire.admin.owner")) {
+                                rows.add((c.shared ? "Make private: " : "Make shared: ") + c.name + "|CUSTOM_TOGGLE|" + c.id);
+                                rows.add("Edit command: " + c.name + "|CUSTOM_EDIT_PROMPT|" + c.id);
+                                rows.add("Delete command: " + c.name + "|CUSTOM_DELETE|" + c.id);
+                            }
+                        }
                     }
                 }
                 case "CHAINS" -> {
+                    rows.add("Create a new personal command chain|CHAIN_CREATE_PROMPT|");
                     for (Chain c : profile(player.getUniqueId()).chains.values()) {
                         rows.add("Run: " + c.name + " (" + c.steps.size() + " steps)|CHAIN_RUN|" + c.name);
+                        rows.add("Add command to: " + c.name + "|CHAIN_ADD_PROMPT|" + c.name);
+                        rows.add("Set next delay for: " + c.name + "|CHAIN_DELAY_PROMPT|" + c.name);
+                        rows.add("Rename: " + c.name + "|CHAIN_RENAME_PROMPT|" + c.name);
                         rows.add("Delete: " + c.name + "|CHAIN_DELETE|" + c.name);
                     }
-                    if (rows.isEmpty()) rows.add("No saved chains yet. Use /ap create <name> to create one.|INFO|");
                 }
                 case "DAILY" -> {
                     rows.add("Weather: Rain|WEATHER|RAIN");
@@ -463,7 +473,8 @@ public final class AdminPanel extends JavaPlugin implements Listener, TabExecuto
                     rows.add("Repair accidental invulnerability for all online players|GODFIX|ALL");
                     for (RuleEntry rule : IMPORTANT_RULES)
                         rows.add("Toggle " + rule.name + " (currently " + ruleStatus(rule.rule) + ")|RULE|" + rule.name);
-                    rows.add("Save current location as shared waypoint|SAVE_WAYPOINT|");
+                    rows.add("Set custom coordinate destination|TP_COORDS_PROMPT|");
+                    rows.add("Save current location as shared waypoint|SAVE_WAYPOINT_PROMPT|");
                     for (Waypoint w : waypoints.values())
                         rows.add("Teleport to waypoint: " + w.name + "|WAYPOINT|" + w.id);
                     for (Player online : Bukkit.getOnlinePlayers())
@@ -498,6 +509,28 @@ public final class AdminPanel extends JavaPlugin implements Listener, TabExecuto
         String action = parts[1].toUpperCase(Locale.ROOT);
         try {
             switch (action) {
+                case "CHAIN_CREATE_PROMPT" -> ask(player,"newchain","Enter a name for your new personal chain:");
+                case "CHAIN_ADD_PROMPT" -> ask(player,"add:"+parts[2],"Enter the command to append (without the leading slash):");
+                case "CHAIN_DELAY_PROMPT" -> ask(player,"delay:"+parts[2],"Enter delay in ticks for the next step:");
+                case "CHAIN_RENAME_PROMPT" -> ask(player,"rename:"+parts[2],"Enter the new chain name:");
+                case "CUSTOM_CREATE_PROMPT" -> ask(player,"newabuse-name","Enter a name for your private custom command:");
+                case "CUSTOM_EDIT_PROMPT" -> ask(player,"editabuse:"+parts[2],"Enter the updated command (without the leading slash):");
+                case "CUSTOM_TOGGLE" -> {
+                    AbuseCommand command=abuseCommands.get(parts[2]);
+                    if(command!=null&&canManageAbuse(player,command)){
+                        command.shared=!command.shared;saveAbuseCommands();
+                        logActivity(player,"CUSTOM COMMAND",(command.shared?"Shared ":"Made private ")+command.name);
+                    }
+                }
+                case "CUSTOM_DELETE" -> {
+                    AbuseCommand command=abuseCommands.get(parts[2]);
+                    if(command!=null&&canManageAbuse(player,command)){
+                        abuseCommands.remove(parts[2]);saveAbuseCommands();
+                        logActivity(player,"CUSTOM COMMAND","Deleted "+command.name);
+                    }
+                }
+                case "TP_COORDS_PROMPT" -> ask(player,"tpcoords","Enter destination as: world x y z");
+                case "SAVE_WAYPOINT_PROMPT" -> ask(player,"savewaypoint-current-name","Enter a name for your shared waypoint:");
                 case "WEATHER" -> {
                     String weather = parts[2].toUpperCase(Locale.ROOT);
                     if (!Arrays.asList("RAIN","THUNDER","CLEAR").contains(weather)) return;
@@ -588,7 +621,16 @@ public final class AdminPanel extends JavaPlugin implements Listener, TabExecuto
                 }
                 default -> { return; }
             }
+            if (parts[1].endsWith("_PROMPT")) return;
             bridge.sendTo(player,"NOTICE\tAction completed");
+            if (bridge.isConnected(player)) {
+                String refresh = switch (action) {
+                    case "CHAIN_CREATE_PROMPT","CHAIN_ADD_PROMPT","CHAIN_DELAY_PROMPT","CHAIN_RENAME_PROMPT","CHAIN_RUN","CHAIN_DELETE" -> "CHAINS";
+                    case "CUSTOM_CREATE_PROMPT","CUSTOM_EDIT_PROMPT","CUSTOM_TOGGLE","CUSTOM_DELETE","CUSTOM_RUN","ABUSE" -> "ABUSE";
+                    default -> "DAILY";
+                };
+                bridge.sendTo(player,"REFRESH\t"+refresh);
+            }
         } catch (RuntimeException ex) {
             getLogger().warning("Rejected/failed companion UI action from "+player.getName()+": "+ex.getMessage());
             bridge.sendTo(player,"ERROR\tACTION_FAILED");
