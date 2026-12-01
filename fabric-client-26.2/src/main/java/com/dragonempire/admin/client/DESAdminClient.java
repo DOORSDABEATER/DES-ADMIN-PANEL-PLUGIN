@@ -8,10 +8,9 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 
 import java.nio.charset.StandardCharsets;
+import java.util.Base64;
 
 public final class DESAdminClient implements ClientModInitializer {
-    private static final String CHANNEL = "desadmin:ui";
-
     @Override
     public void onInitializeClient() {
         PayloadTypeRegistry.clientboundPlay().register(AdminPayload.TYPE, AdminPayload.CODEC);
@@ -24,41 +23,55 @@ public final class DESAdminClient implements ClientModInitializer {
 
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
             if (ClientPlayNetworking.canSend(AdminPayload.TYPE)) {
-                ClientPlayNetworking.send(new AdminPayload(
-                        ("HELLO\t1").getBytes(StandardCharsets.UTF_8)
-                ));
-            } else {
-                client.player.sendSystemMessage(
-                        Component.literal("[DES Admin] This server has not advertised the Admin Panel channel.")
-                );
+                send("HELLO\\t1");
+            } else if (client.player != null) {
+                client.player.sendSystemMessage(Component.literal("[DES Admin] This server has not advertised the Admin Panel channel."));
             }
         });
 
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) ->
                 client.execute(() -> {
-                    if (client.gui.screen() instanceof AdminPanelScreen) {
-                        client.gui.setScreen(null);
-                    }
+                    if (client.gui.screen() instanceof AdminPanelScreen) client.gui.setScreen(null);
                 })
         );
     }
 
+    static void send(String packet) {
+        if (ClientPlayNetworking.canSend(AdminPayload.TYPE)) {
+            ClientPlayNetworking.send(new AdminPayload(packet.getBytes(StandardCharsets.UTF_8)));
+        }
+    }
+
+    static void requestPage(String page) {
+        send("PAGE\\t" + page);
+    }
+
+    static void runAction(String action, String... args) {
+        StringBuilder packet = new StringBuilder("ACTION\\t").append(action);
+        for (String arg : args) packet.append('\\t').append(arg);
+        send(packet.toString());
+    }
+
     private void handlePacket(String packet) {
         Minecraft client = Minecraft.getInstance();
-        if ("READY\t1".equals(packet)) {
-            if (client.player != null) {
-                client.player.sendSystemMessage(
-                        Component.literal("[DES Admin] Secure panel connection established.")
-                );
-            }
-        } else if ("OPEN\t1".equals(packet)) {
+        if ("READY\\t1".equals(packet)) {
+            if (client.player != null) client.player.sendSystemMessage(Component.literal("[DES Admin] Secure panel connection established."));
+        } else if ("OPEN\\t1".equals(packet)) {
             client.gui.setScreen(new AdminPanelScreen());
-        } else if (packet.startsWith("ERROR\t")) {
-            if (client.player != null) {
-                client.player.sendSystemMessage(
-                        Component.literal("[DES Admin] " + packet.substring(6))
-                );
+        } else if (packet.startsWith("DATA\\t")) {
+            String[] fields = packet.split("\\t", 3);
+            if (fields.length == 3 && client.gui.screen() instanceof AdminPanelScreen) {
+                try {
+                    String rows = new String(Base64.getDecoder().decode(fields[2]), StandardCharsets.UTF_8);
+                    client.gui.setScreen(new AdminPanelScreen(fields[1], rows));
+                } catch (IllegalArgumentException ex) {
+                    if (client.player != null) client.player.sendSystemMessage(Component.literal("[DES Admin] Invalid server response."));
+                }
             }
+        } else if (packet.startsWith("NOTICE\\t")) {
+            if (client.player != null) client.player.sendSystemMessage(Component.literal("[DES Admin] " + packet.substring(7)));
+        } else if (packet.startsWith("ERROR\\t")) {
+            if (client.player != null) client.player.sendSystemMessage(Component.literal("[DES Admin] " + packet.substring(6)));
         }
     }
 }
