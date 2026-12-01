@@ -122,7 +122,10 @@ public final class AdminPanelScreen extends Screen {
         graphics.text(font, Component.literal("DRAGON EMPIRE"), left + 30, top + 16, TEXT);
         graphics.text(font, Component.literal("ADMINISTRATION // CLIENT CONSOLE"), left + 30, top + 34, MUTED);
         graphics.text(font, Component.literal("● LINK READY"), left + panelW - 190, top + 25, CYAN);
-        graphics.fill(left + 14, top + 108, left + panelW - 14, top + panelH - 16, PANEL);
+        // Avoid an opaque content overlay: batched GUI fills can cover widget visuals.
+        // A thin accent rule defines the content area without hiding its buttons.
+        graphics.fill(left + 14, top + 108, left + panelW - 14, top + 109, CYAN);
+        graphics.fill(left + 14, top + panelH - 17, left + panelW - 14, top + panelH - 16, 0x664B7180);
         graphics.text(font, Component.literal(page), left + 30, top + 122, CYAN);
         if (!loaded) {
             graphics.text(font, Component.literal("REQUESTING LIVE SERVER DATA..."), left + 30, top + 155, TEXT);
