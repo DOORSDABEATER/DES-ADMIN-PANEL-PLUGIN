@@ -68,6 +68,9 @@ public final class DESAdminClient implements ClientModInitializer {
                     if (client.player != null) client.player.sendSystemMessage(Component.literal("[DES Admin] Invalid server response."));
                 }
             }
+        } else if (packet.startsWith("REFRESH\\t")) {
+            String page = packet.substring(8);
+            if (client.gui.screen() instanceof AdminPanelScreen) requestPage(page);
         } else if (packet.startsWith("NOTICE\\t")) {
             if (client.player != null) client.player.sendSystemMessage(Component.literal("[DES Admin] " + packet.substring(7)));
         } else if (packet.startsWith("ERROR\\t")) {
