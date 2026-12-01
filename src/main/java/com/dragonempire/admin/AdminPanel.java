@@ -406,6 +406,11 @@ public final class AdminPanel extends JavaPlugin implements Listener, TabExecuto
         });
     }
     private final Map<UUID,Long> delayNext=new HashMap<>();
+    @EventHandler
+    public void onBridgeClientQuit(PlayerQuitEvent event) {
+        if (bridge != null) bridge.forget(event.getPlayer());
+    }
+
     private void openPanel(Player player) {
         if (bridge == null || !bridge.open(player, () -> openMain(player))) {
             return;
