@@ -24,7 +24,7 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '9.2.1'
+          gradle-version: '9.5.1'
 
       - name: Build plugin
         run: gradle build
@@ -77,9 +77,19 @@ jobs:
           kill "$SERVER_PID" 2>/dev/null || true
           wait "$SERVER_PID" 2>/dev/null || true
 
+      - name: Build Fabric 26.2 companion client
+        run: gradle -p fabric-client-26.2 build
+
       - name: Upload plugin JAR
         uses: actions/upload-artifact@v4
         with:
           name: DragonEmpireAdminPanel-JAR
           path: build/libs/*.jar
+          if-no-files-found: error
+
+      - name: Upload Fabric 26.2 client JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: DES-Admin-Panel-Fabric-26.2
+          path: fabric-client-26.2/build/libs/*.jar
           if-no-files-found: error
