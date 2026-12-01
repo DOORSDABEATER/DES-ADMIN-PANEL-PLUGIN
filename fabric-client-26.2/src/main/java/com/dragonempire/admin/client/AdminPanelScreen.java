@@ -12,12 +12,11 @@ import java.util.List;
 public final class AdminPanelScreen extends Screen {
     private static final int BACKGROUND = 0xF20A1019;
     private static final int PANEL = 0xF414202C;
-    private static final int PANEL_ALT = 0xF51B2A38;
     private static final int CYAN = 0xFF35D9E8;
     private static final int TEXT = 0xFFF0F7FA;
     private static final int MUTED = 0xFF91A7B5;
 
-    private String page;
+    private final String page;
     private final String rowData;
     private final boolean loaded;
     private final List<String[]> rows = new ArrayList<>();
@@ -49,20 +48,21 @@ public final class AdminPanelScreen extends Screen {
 
     @Override
     protected void init() {
-        int left = Math.max(18, (width - 650) / 2);
-        int top = Math.max(22, (height - 390) / 2);
+        int panelW = Math.min(650, width - 36);
+        int left = (width - panelW) / 2;
+        int top = Math.max(18, (height - Math.min(390, height - 36)) / 2);
         int navY = top + 76;
         int navX = left + 18;
-        int navW = 112;
+        int navW = Math.max(70, (panelW - 36 - 4 * 6) / 5);
 
         addRenderableWidget(nav("OVERVIEW", navX, navY, navW));
-        addRenderableWidget(nav("ABUSE", navX + 118, navY, navW));
-        addRenderableWidget(nav("CHAINS", navX + 236, navY, navW));
-        addRenderableWidget(nav("DAILY", navX + 354, navY, navW));
-        addRenderableWidget(nav("ACCOUNTS", navX + 472, navY, navW));
+        addRenderableWidget(nav("ABUSE", navX + navW + 6, navY, navW));
+        addRenderableWidget(nav("CHAINS", navX + (navW + 6) * 2, navY, navW));
+        addRenderableWidget(nav("DAILY", navX + (navW + 6) * 3, navY, navW));
+        addRenderableWidget(nav("ACCOUNTS", navX + (navW + 6) * 4, navY, navW));
         addRenderableWidget(Button.builder(Component.literal("CLOSE"), button ->
                 Minecraft.getInstance().gui.setScreen(null))
-                .bounds(left + 548, top + 18, 82, 22).build());
+                .bounds(left + panelW - 92, top + 18, 76, 22).build());
 
         if (!loaded) DESAdminClient.requestPage(page);
         int rowY = top + 145;
@@ -75,7 +75,7 @@ public final class AdminPanelScreen extends Screen {
             String extra = fields.length > 3 ? fields[3] : "";
             addRenderableWidget(Button.builder(Component.literal(label), button ->
                     activate(action, arg, extra))
-                    .bounds(left + 30, rowY + i * 27, 590, 23).build());
+                    .bounds(left + 30, rowY + i * 27, panelW - 60, 23).build());
         }
     }
 
@@ -100,18 +100,17 @@ public final class AdminPanelScreen extends Screen {
             case "ACCOUNT" -> DESAdminClient.runAction("ACCOUNT", arg, extra);
             default -> { }
         }
-
     }
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
-
         int panelW = Math.min(650, width - 36);
         int panelH = Math.min(390, height - 36);
         int left = (width - panelW) / 2;
         int top = (height - panelH) / 2;
 
+        // Paint the complete background first. Calling super last is important:
+        // Screen renders its widgets there, so drawing panels after super hides every button.
         graphics.fill(0, 0, width, height, 0x99030A10);
         graphics.fill(left, top, left + panelW, top + panelH, BACKGROUND);
         graphics.fill(left, top, left + panelW, top + 4, CYAN);
@@ -129,6 +128,9 @@ public final class AdminPanelScreen extends Screen {
         } else if (rows.size() > 8) {
             graphics.text(font, Component.literal("Showing 8 of " + rows.size() + " entries."), left + 30, top + panelH - 31, MUTED);
         }
+
+        // Render buttons and other widgets above the custom panel backgrounds.
+        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
     }
 
     @Override
