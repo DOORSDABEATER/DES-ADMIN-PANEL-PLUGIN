@@ -430,8 +430,11 @@ public final class AdminPanel extends JavaPlugin implements Listener, TabExecuto
         if (parts.length < 2) return;
         if (parts[0].equals("PAGE")) {
             String page = parts[1].toUpperCase(Locale.ROOT);
+            String pageBase = page.replaceFirst("_\\d+$", "");
+            int pageIndex = 0;
+            if (!page.equals(pageBase)) try { pageIndex = Math.max(0,Integer.parseInt(page.substring(pageBase.length()+1))); } catch (NumberFormatException ignored) {}
             List<String> rows = new ArrayList<>();
-            switch (page) {
+            switch (pageBase) {
                 case "OVERVIEW" -> {
                     rows.add("Online players: " + Bukkit.getOnlinePlayers().size() + "|INFO|");
                     rows.add("Loaded worlds: " + Bukkit.getWorlds().size() + "|INFO|");
@@ -507,7 +510,14 @@ public final class AdminPanel extends JavaPlugin implements Listener, TabExecuto
                 }
                 default -> rows.add("Unknown page|INFO|");
             }
-            clientPage(player, page, rows);
+            int pageSize=6;
+            if(rows.size()>pageSize){
+                int start=Math.min(pageIndex*pageSize,Math.max(0,rows.size()-1));
+                List<String> visible=new ArrayList<>(rows.subList(start,Math.min(start+pageSize,rows.size())));
+                if(pageIndex>0) visible.add("Previous page|PAGE|"+pageBase+"_"+(pageIndex-1));
+                if(start+pageSize<rows.size()) visible.add("Next page|PAGE|"+pageBase+"_"+(pageIndex+1));
+                clientPage(player,page,visible);
+            } else clientPage(player,page,rows);
             return;
         }
         if (!parts[0].equals("ACTION") || parts.length < 2) return;
@@ -632,6 +642,7 @@ public final class AdminPanel extends JavaPlugin implements Listener, TabExecuto
                 String refresh = switch (action) {
                     case "CHAIN_CREATE_PROMPT","CHAIN_ADD_PROMPT","CHAIN_DELAY_PROMPT","CHAIN_RENAME_PROMPT","CHAIN_RUN","CHAIN_DELETE" -> "CHAINS";
                     case "CUSTOM_CREATE_PROMPT","CUSTOM_EDIT_PROMPT","CUSTOM_TOGGLE","CUSTOM_DELETE","CUSTOM_RUN","ABUSE" -> "ABUSE";
+                    case "ACCOUNT" -> "ACCOUNTS";
                     default -> "DAILY";
                 };
                 bridge.sendTo(player,"REFRESH\t"+refresh);
