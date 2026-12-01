@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "desadminpanel",
+  "version": "${version}",
+  "name": "Dragon Empire Admin Panel",
+  "description": "Custom client-side control interface for the Dragon Empire Admin Panel Paper plugin.",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "com.dragonempire.admin.client.DESAdminClient"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.19.3",
+    "minecraft": "26.2",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}
