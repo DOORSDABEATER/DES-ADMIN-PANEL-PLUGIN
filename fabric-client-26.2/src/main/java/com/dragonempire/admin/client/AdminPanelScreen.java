@@ -6,6 +6,9 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
+import java.util.ArrayList;
+import java.util.List;
+
 public final class AdminPanelScreen extends Screen {
     private static final int BACKGROUND = 0xF20A1019;
     private static final int PANEL = 0xF414202C;
@@ -14,10 +17,30 @@ public final class AdminPanelScreen extends Screen {
     private static final int TEXT = 0xFFF0F7FA;
     private static final int MUTED = 0xFF91A7B5;
 
-    private String page = "OVERVIEW";
+    private String page;
+    private final String rowData;
+    private final boolean loaded;
+    private final List<String[]> rows = new ArrayList<>();
 
     public AdminPanelScreen() {
+        this("OVERVIEW", "", false);
+    }
+
+    AdminPanelScreen(String page, String rowData) {
+        this(page, rowData, true);
+    }
+
+    private AdminPanelScreen(String page, String rowData, boolean loaded) {
         super(Component.literal("Dragon Empire Admin Panel"));
+        this.page = page;
+        this.rowData = rowData;
+        this.loaded = loaded;
+        if (loaded && !rowData.isBlank()) {
+            for (String row : rowData.split("\\n")) {
+                String[] fields = row.split("\\|", 4);
+                if (fields.length >= 2) rows.add(fields);
+            }
+        }
     }
 
     @Override
@@ -31,23 +54,44 @@ public final class AdminPanelScreen extends Screen {
         addRenderableWidget(nav("OVERVIEW", navX, navY, navW));
         addRenderableWidget(nav("ABUSE", navX + 118, navY, navW));
         addRenderableWidget(nav("CHAINS", navX + 236, navY, navW));
-        addRenderableWidget(nav("DAILY USE", navX + 354, navY, navW));
+        addRenderableWidget(nav("DAILY", navX + 354, navY, navW));
         addRenderableWidget(nav("ACCOUNTS", navX + 472, navY, navW));
         addRenderableWidget(Button.builder(Component.literal("CLOSE"), button ->
                 Minecraft.getInstance().gui.setScreen(null))
                 .bounds(left + 548, top + 18, 82, 22).build());
+
+        if (!loaded) DESAdminClient.requestPage(page);
+        int rowY = top + 145;
+        int shown = Math.min(rows.size(), 8);
+        for (int i = 0; i < shown; i++) {
+            String[] fields = rows.get(i);
+            String label = fields[0];
+            String action = fields[1];
+            String arg = fields.length > 2 ? fields[2] : "";
+            String extra = fields.length > 3 ? fields[3] : "";
+            addRenderableWidget(Button.builder(Component.literal(label), button ->
+                    activate(action, arg, extra))
+                    .bounds(left + 30, rowY + i * 27, 590, 23).build());
+        }
     }
 
     private Button nav(String label, int x, int y, int w) {
-        return Button.builder(Component.literal(label), button -> {
-            page = label;
-            Minecraft.getInstance().gui.setScreen(new AdminPanelScreen(label));
-        }).bounds(x, y, w, 22).build();
+        return Button.builder(Component.literal(label), button ->
+                Minecraft.getInstance().gui.setScreen(new AdminPanelScreen(label)))
+                .bounds(x, y, w, 22).build();
     }
 
-    private AdminPanelScreen(String page) {
-        this();
-        this.page = page;
+    private void activate(String action, String arg, String extra) {
+        switch (action) {
+            case "PAGE" -> Minecraft.getInstance().gui.setScreen(new AdminPanelScreen(arg));
+            case "INFO" -> { }
+            case "WEATHER", "TIME", "RULE", "GODFIX", "ABUSE", "CUSTOM_RUN",
+                    "CHAIN_RUN", "CHAIN_DELETE", "TP_PLAYER", "WAYPOINT", "SAVE_WAYPOINT" ->
+                    DESAdminClient.runAction(action, arg);
+            case "ACCOUNT" -> DESAdminClient.runAction("ACCOUNT", arg, extra);
+            default -> { }
+        }
+        if (!"INFO".equals(action)) DESAdminClient.requestPage(page);
     }
 
     @Override
@@ -64,37 +108,18 @@ public final class AdminPanelScreen extends Screen {
         graphics.fill(left, top, left + panelW, top + 4, CYAN);
         graphics.fill(left + 1, top + 1, left + panelW - 1, top + 70, PANEL);
         graphics.fill(left + 16, top + 16, left + 20, top + 52, CYAN);
-
         graphics.text(font, Component.literal("DRAGON EMPIRE"), left + 30, top + 16, TEXT);
         graphics.text(font, Component.literal("ADMINISTRATION // CLIENT CONSOLE"), left + 30, top + 34, MUTED);
         graphics.text(font, Component.literal("● LINK READY"), left + panelW - 112, top + 25, CYAN);
-
         graphics.fill(left + 14, top + 108, left + panelW - 14, top + panelH - 16, PANEL);
         graphics.text(font, Component.literal(page), left + 30, top + 122, CYAN);
-
-        if ("OVERVIEW".equals(page)) {
-            drawCard(graphics, left + 30, top + 150, 184, "ADMIN ABUSE", "Built-in tools and command controls");
-            drawCard(graphics, left + 232, top + 150, 184, "COMMAND CHAINS", "Your private saved sequences");
-            drawCard(graphics, left + 434, top + 150, 184, "DAILY USE", "Teleport and world utilities");
-            drawCard(graphics, left + 30, top + 232, 184, "ACCOUNT MANAGEMENT", "Player tools and account details");
-            drawCard(graphics, left + 232, top + 232, 184, "ACTIVITY LOG", "Review recent admin actions");
-            graphics.text(font, Component.literal("Paper server remains the authority for every admin action."),
-                    left + 30, top + panelH - 38, MUTED);
-        } else {
-            graphics.fill(left + 30, top + 158, left + panelW - 30, top + 238, PANEL_ALT);
-            graphics.text(font, Component.literal("WAITING FOR SERVER DATA"), left + 48, top + 178, TEXT);
-            graphics.text(font, Component.literal("This page is connected to the client shell. Its server-side"),
-                    left + 48, top + 198, MUTED);
-            graphics.text(font, Component.literal("data and action handlers are the next implementation stage."),
-                    left + 48, top + 214, MUTED);
+        if (!loaded) {
+            graphics.text(font, Component.literal("REQUESTING LIVE SERVER DATA..."), left + 30, top + 155, TEXT);
+        } else if (rows.isEmpty()) {
+            graphics.text(font, Component.literal("No entries available on this page."), left + 30, top + 158, MUTED);
+        } else if (rows.size() > 8) {
+            graphics.text(font, Component.literal("Showing 8 of " + rows.size() + " entries."), left + 30, top + panelH - 31, MUTED);
         }
-    }
-
-    private void drawCard(GuiGraphicsExtractor graphics, int x, int y, int w, String title, String subtitle) {
-        graphics.fill(x, y, x + w, y + 66, PANEL_ALT);
-        graphics.fill(x, y, x + 3, y + 66, CYAN);
-        graphics.text(font, Component.literal(title), x + 12, y + 12, TEXT);
-        graphics.text(font, Component.literal(subtitle), x + 12, y + 34, MUTED);
     }
 
     @Override
