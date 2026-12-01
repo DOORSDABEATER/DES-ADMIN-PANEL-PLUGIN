@@ -29,8 +29,7 @@ public final class DESAdminClient implements ClientModInitializer {
                 ));
             } else {
                 client.player.sendSystemMessage(
-                        Component.literal("[DES Admin] This server has not advertised the Admin Panel channel."),
-                        false
+                        Component.literal("[DES Admin] This server has not advertised the Admin Panel channel.")
                 );
             }
         });
@@ -49,8 +48,7 @@ public final class DESAdminClient implements ClientModInitializer {
         if ("READY\t1".equals(packet)) {
             if (client.player != null) {
                 client.player.sendSystemMessage(
-                        Component.literal("[DES Admin] Secure panel connection established."),
-                        false
+                        Component.literal("[DES Admin] Secure panel connection established.")
                 );
             }
         } else if ("OPEN\t1".equals(packet)) {
@@ -58,8 +56,7 @@ public final class DESAdminClient implements ClientModInitializer {
         } else if (packet.startsWith("ERROR\t")) {
             if (client.player != null) {
                 client.player.sendSystemMessage(
-                        Component.literal("[DES Admin] " + packet.substring(6)),
-                        false
+                        Component.literal("[DES Admin] " + packet.substring(6))
                 );
             }
         }
