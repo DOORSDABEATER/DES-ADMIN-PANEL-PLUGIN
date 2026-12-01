@@ -6,8 +6,10 @@ group = "com.dragonempire"
 version = "1.0.4"
 
 repositories {
-    mavenCentral()
+    // Resolve Paper API metadata from Paper first; Maven Central can rate-limit
+    // dynamic Paper build metadata requests during concurrent CI runs.
     maven("https://repo.papermc.io/repository/maven-public/")
+    mavenCentral()
 }
 
 dependencies {
