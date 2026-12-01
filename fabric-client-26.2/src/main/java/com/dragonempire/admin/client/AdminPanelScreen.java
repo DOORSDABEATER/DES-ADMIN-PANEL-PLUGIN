@@ -26,6 +26,10 @@ public final class AdminPanelScreen extends Screen {
         this("OVERVIEW", "", false);
     }
 
+    AdminPanelScreen(String page) {
+        this(page, "", false);
+    }
+
     AdminPanelScreen(String page, String rowData) {
         this(page, rowData, true);
     }
