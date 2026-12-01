@@ -406,6 +406,166 @@ public final class AdminPanel extends JavaPlugin implements Listener, TabExecuto
         });
     }
     private final Map<UUID,Long> delayNext=new HashMap<>();
+
+    private String clientEncode(String value) {
+        return java.util.Base64.getEncoder().encodeToString(value.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+    }
+
+    private void clientPage(Player player, String page, List<String> rows) {
+        String payload = String.join("\\n", rows);
+        bridge.sendTo(player, "DATA\\t" + page + "\\t" + clientEncode(payload));
+    }
+
+    void handleClientPacket(Player player, String packet) {
+        if (!player.hasPermission("dragonempire.admin")) {
+            bridge.sendTo(player, "ERROR\\tACCESS_DENIED");
+            return;
+        }
+        String[] parts = packet.split("\\t", -1);
+        if (parts.length < 2) return;
+        if (parts[0].equals("PAGE")) {
+            String page = parts[1].toUpperCase(Locale.ROOT);
+            List<String> rows = new ArrayList<>();
+            switch (page) {
+                case "OVERVIEW" -> {
+                    rows.add("Online players: " + Bukkit.getOnlinePlayers().size() + "|INFO|");
+                    rows.add("Loaded worlds: " + Bukkit.getWorlds().size() + "|INFO|");
+                    rows.add("Admin permission verified|INFO|");
+                    rows.add("Open Admin Abuse|PAGE|ABUSE");
+                    rows.add("Open Command Chains|PAGE|CHAINS");
+                    rows.add("Open Daily Use|PAGE|DAILY");
+                    rows.add("Open Account Management|PAGE|ACCOUNTS");
+                    rows.add("Open Activity Log|PAGE|ACTIVITY");
+                }
+                case "ABUSE" -> {
+                    rows.add("Thunder Call|ABUSE|THUNDER_CALL");
+                    rows.add("Launch|ABUSE|LAUNCH");
+                    rows.add("Inferno|ABUSE|INFERNO");
+                    rows.add("Random Teleport|ABUSE|RANDOM_TP");
+                    for (AbuseCommand c : abuseCommands.values()) {
+                        if (c.shared || c.owner.equals(player.getUniqueId()))
+                            rows.add((c.shared ? "[SHARED] " : "[PRIVATE] ") + c.name + "|CUSTOM_RUN|" + c.id);
+                    }
+                }
+                case "CHAINS" -> {
+                    for (Chain c : profile(player.getUniqueId()).chains.values()) {
+                        rows.add("Run: " + c.name + " (" + c.steps.size() + " steps)|CHAIN_RUN|" + c.name);
+                        rows.add("Delete: " + c.name + "|CHAIN_DELETE|" + c.name);
+                    }
+                    if (rows.isEmpty()) rows.add("No saved chains yet. Use /ap create <name> to create one.|INFO|");
+                }
+                case "DAILY" -> {
+                    rows.add("Weather: Rain|WEATHER|RAIN");
+                    rows.add("Weather: Thunder|WEATHER|THUNDER");
+                    rows.add("Weather: Clear|WEATHER|CLEAR");
+                    for (String time : new String[]{"DAWN","DAY","NOON","AFTERNOON","EVENING","NIGHT","MIDNIGHT"})
+                        rows.add("Set time: " + time + "|TIME|" + time);
+                    rows.add("Repair accidental invulnerability for all online players|GODFIX|ALL");
+                    for (RuleEntry rule : IMPORTANT_RULES)
+                        rows.add("Toggle " + rule.name + " (currently " + ruleStatus(rule.rule) + ")|RULE|" + rule.name);
+                    rows.add("Save current location as shared waypoint|SAVE_WAYPOINT|");
+                    for (Waypoint w : waypoints.values())
+                        rows.add("Teleport to waypoint: " + w.name + "|WAYPOINT|" + w.id);
+                    for (Player online : Bukkit.getOnlinePlayers())
+                        rows.add("Teleport yourself to " + online.getName() + "|TP_PLAYER|" + online.getUniqueId());
+                }
+                case "ACCOUNTS" -> {
+                    for (OfflinePlayer target : knownPlayers()) {
+                        String label = accountName(target) + (target.isOnline() ? " [ONLINE]" : " [OFFLINE]");
+                        rows.add(label + " — kick|ACCOUNT|" + target.getUniqueId() + "|KICK");
+                        rows.add(label + " — mute/unmute|ACCOUNT|" + target.getUniqueId() + "|MUTE");
+                        rows.add(label + " — ban/unban|ACCOUNT|" + target.getUniqueId() + "|BAN");
+                        rows.add(label + " — whitelist toggle|ACCOUNT|" + target.getUniqueId() + "|WHITELIST");
+                        rows.add(label + " — teleport to|ACCOUNT|" + target.getUniqueId() + "|TP");
+                        rows.add(label + " — account info|ACCOUNT|" + target.getUniqueId() + "|INFO");
+                    }
+                }
+                case "ACTIVITY" -> {
+                    YamlConfiguration y = YamlConfiguration.loadConfiguration(activityLogFile());
+                    List<Map<?, ?>> entries = y.getMapList("entries");
+                    for (int i = entries.size() - 1; i >= Math.max(0, entries.size() - 40); i--) {
+                        Map<?, ?> entry = entries.get(i);
+                        rows.add(String.valueOf(entry.get("admin")) + " — " + String.valueOf(entry.get("action")) + ": " + String.valueOf(entry.get("details")) + "|INFO|");
+                    }
+                    if (rows.isEmpty()) rows.add("No activity recorded yet.|INFO|");
+                }
+                default -> rows.add("Unknown page|INFO|");
+            }
+            clientPage(player, page, rows);
+            return;
+        }
+        if (!parts[0].equals("ACTION") || parts.length < 2) return;
+        String action = parts[1].toUpperCase(Locale.ROOT);
+        try {
+            switch (action) {
+                case "WEATHER" -> {
+                    String weather = parts[2].toUpperCase(Locale.ROOT);
+                    if (!Arrays.asList("RAIN","THUNDER","CLEAR").contains(weather)) return;
+                    setServerWeather(weather); logActivity(player,"WEATHER",weather+" via client panel");
+                    player.sendMessage(PREFIX + ChatColor.GREEN + "Weather updated: " + weather);
+                }
+                case "TIME" -> {
+                    Map<String,Long> times = Map.of("DAWN",0L,"DAY",1000L,"NOON",6000L,"AFTERNOON",9000L,"EVENING",12000L,"NIGHT",13000L,"MIDNIGHT",18000L);
+                    Long time = times.get(parts[2].toUpperCase(Locale.ROOT)); if (time == null) return;
+                    setServerTime(time); logActivity(player,"TIME",parts[2]+" via client panel");
+                }
+                case "RULE" -> {
+                    for (RuleEntry rule : IMPORTANT_RULES) if (rule.name.equals(parts[2])) { toggleRule(player,rule); break; }
+                }
+                case "GODFIX" -> {
+                    int fixed=0;
+                    for(Player target:Bukkit.getOnlinePlayers()) if(target.isInvulnerable()){target.setInvulnerable(false);fixed++;}
+                    logActivity(player,"GOD MODE REPAIR","Client panel cleared invulnerability from "+fixed+" online player(s), including OPs.");
+                    player.sendMessage(PREFIX+ChatColor.GREEN+"God mode repair complete. Fixed "+fixed+" player(s).");
+                }
+                case "ABUSE" -> {
+                    switch(parts[2]) {
+                        case "THUNDER_CALL" -> player.getWorld().strikeLightningEffect(player.getTargetBlockExact(64)==null?player.getLocation():player.getTargetBlockExact(64).getLocation());
+                        case "LAUNCH" -> player.setVelocity(player.getVelocity().setY(2.2));
+                        case "INFERNO" -> { player.getWorld().spawnParticle(org.bukkit.Particle.FLAME,player.getLocation(),100,2,1,2,0.04); player.getWorld().playSound(player.getLocation(),org.bukkit.Sound.ENTITY_BLAZE_SHOOT,1,0.7f); }
+                        case "RANDOM_TP" -> { Location loc=player.getLocation(); Location dest=loc.clone().add((Math.random()-.5)*24,0,(Math.random()-.5)*24); dest.setY(player.getWorld().getHighestBlockYAt(dest)+1); if(player.getWorld().getBlockAt(dest).isPassable())player.teleport(dest); }
+                        default -> { return; }
+                    }
+                    logActivity(player,"ADMIN ABUSE",parts[2]+" via client panel");
+                }
+                case "CUSTOM_RUN" -> {
+                    AbuseCommand c=abuseCommands.get(parts[2]);
+                    if(c!=null&&(c.shared||c.owner.equals(player.getUniqueId()))){Bukkit.dispatchCommand(Bukkit.getConsoleSender(),c.command);logActivity(player,"CUSTOM COMMAND","Ran "+c.name+" via client panel");}
+                }
+                case "CHAIN_RUN" -> {
+                    Chain c=profile(player.getUniqueId()).chains.get(parts[2]); if(c!=null){logActivity(player,"COMMAND CHAIN","Ran "+c.name+" via client panel");execute(player,c);}
+                }
+                case "CHAIN_DELETE" -> {
+                    Profile pr=profile(player.getUniqueId()); if(pr.chains.remove(parts[2])!=null){saveProfile(player.getUniqueId());logActivity(player,"COMMAND CHAIN","Deleted "+parts[2]+" via client panel");}
+                }
+                case "TP_PLAYER" -> {
+                    Player target=Bukkit.getPlayer(UUID.fromString(parts[2])); if(target!=null){player.teleport(target.getLocation());logActivity(player,"TELEPORT","Teleported to "+target.getName()+" via client panel");}
+                }
+                case "WAYPOINT" -> {
+                    Waypoint waypoint=waypoints.get(parts[2]); if(waypoint!=null&&waypoint.location()!=null){player.teleport(waypoint.location());logActivity(player,"TELEPORT","Teleported to waypoint "+waypoint.name+" via client panel");}
+                }
+                case "SAVE_WAYPOINT" -> saveWaypoint(player,"Waypoint-"+(waypoints.size()+1),player.getLocation());
+                case "ACCOUNT" -> {
+                    OfflinePlayer target=Bukkit.getOfflinePlayer(UUID.fromString(parts[2]));
+                    switch(parts[3]) {
+                        case "KICK" -> {Player online=target.getPlayer();if(online!=null){online.kickPlayer(ChatColor.RED+"Kicked by an administrator.");logActivity(player,"KICK",accountName(target));}}
+                        case "MUTE" -> toggleMute(player,target);
+                        case "BAN" -> toggleBan(player,target);
+                        case "WHITELIST" -> toggleWhitelist(player,target);
+                        case "TP" -> {Player online=target.getPlayer();if(online!=null){player.teleport(online.getLocation());logActivity(player,"TELEPORT","Teleported to "+online.getName());}}
+                        case "INFO" -> {PlayerRecord r=record(target.getUniqueId());player.sendMessage(PREFIX+ChatColor.AQUA+accountName(target)+" | first join: "+date(r.firstJoin)+" | last join: "+date(r.lastJoin)+" | playtime: "+duration(r.totalPlayMillis)+" | deaths: "+r.deaths+" | kills: "+r.kills);}
+                        default -> { return; }
+                    }
+                }
+                default -> { return; }
+            }
+            bridge.sendTo(player,"NOTICE\\tAction completed");
+        } catch (RuntimeException ex) {
+            getLogger().warning("Rejected/failed companion UI action from "+player.getName()+": "+ex.getMessage());
+            bridge.sendTo(player,"ERROR\\tACTION_FAILED");
+        }
+    }
+
     @EventHandler
     public void onBridgeClientQuit(PlayerQuitEvent event) {
         if (bridge != null) bridge.forget(event.getPlayer());
