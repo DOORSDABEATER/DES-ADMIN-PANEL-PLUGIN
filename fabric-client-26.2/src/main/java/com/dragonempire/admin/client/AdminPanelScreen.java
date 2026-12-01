@@ -88,8 +88,10 @@ public final class AdminPanelScreen extends Screen {
                 return;
             }
             case "INFO" -> { }
-            case "WEATHER", "TIME", "RULE", "GODFIX", "ABUSE", "CUSTOM_RUN",
-                    "CHAIN_RUN", "CHAIN_DELETE", "TP_PLAYER", "WAYPOINT", "SAVE_WAYPOINT" ->
+            case "WEATHER", "TIME", "RULE", "GODFIX", "ABUSE", "CUSTOM_RUN", "CUSTOM_TOGGLE", "CUSTOM_DELETE",
+                    "CUSTOM_CREATE_PROMPT", "CUSTOM_EDIT_PROMPT", "CHAIN_CREATE_PROMPT", "CHAIN_ADD_PROMPT",
+                    "CHAIN_DELAY_PROMPT", "CHAIN_RENAME_PROMPT", "CHAIN_RUN", "CHAIN_DELETE", "TP_PLAYER",
+                    "TP_COORDS_PROMPT", "SAVE_WAYPOINT_PROMPT", "WAYPOINT", "SAVE_WAYPOINT" ->
                     DESAdminClient.runAction(action, arg);
             case "ACCOUNT" -> DESAdminClient.runAction("ACCOUNT", arg, extra);
             default -> { }
