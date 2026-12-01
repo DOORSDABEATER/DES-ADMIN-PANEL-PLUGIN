@@ -30,7 +30,7 @@ final class AdminPanelBridge implements PluginMessageListener {
             inventoryFallback.run();
             return false;
         }
-        send(player, "OPEN\t" + PROTOCOL_VERSION);
+        sendTo(player, "OPEN\t" + PROTOCOL_VERSION);
         return true;
     }
 
@@ -51,18 +51,20 @@ final class AdminPanelBridge implements PluginMessageListener {
         if (packet.equals("HELLO\t" + PROTOCOL_VERSION)) {
             if (!player.hasPermission("dragonempire.admin")) return;
             connectedClients.add(player.getUniqueId());
-            send(player, "READY\t" + PROTOCOL_VERSION);
+            sendTo(player, "READY\t" + PROTOCOL_VERSION);
             plugin.getLogger().fine("Admin Panel client connected: " + player.getName());
             return;
         }
-        // All feature/action packets are intentionally rejected until their
-        // server-side handlers are implemented and permission-checked.
-        if (packet.startsWith("ACTION\t") || packet.startsWith("PAGE\t")) {
-            send(player, "ERROR\tNOT_IMPLEMENTED");
+        if (packet.startsWith("PAGE\t") || packet.startsWith("ACTION\t")) {
+            if (!player.hasPermission("dragonempire.admin")) {
+                sendTo(player, "ERROR\tACCESS_DENIED");
+                return;
+            }
+            plugin.handleClientPacket(player, packet);
         }
     }
 
-    private void send(Player player, String packet) {
+    void sendTo(Player player, String packet) {
         player.sendPluginMessage(plugin, CHANNEL, packet.getBytes(StandardCharsets.UTF_8));
     }
 }
