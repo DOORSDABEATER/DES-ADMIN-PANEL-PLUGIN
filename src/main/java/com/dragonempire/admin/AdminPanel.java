@@ -27,6 +27,7 @@ import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 
 public final class AdminPanel extends JavaPlugin implements Listener, TabExecutor {
+    private AdminPanelBridge bridge;
     private final Map<UUID, Profile> profiles = new HashMap<>();
     private final Map<UUID, String> chatActions = new HashMap<>();
     private final Map<UUID, String> editingChain = new HashMap<>();
@@ -116,11 +117,12 @@ public final class AdminPanel extends JavaPlugin implements Listener, TabExecuto
         loadMutedPlayers();
         for (Player online : Bukkit.getOnlinePlayers()) resumeSession(online);
         getServer().getPluginManager().registerEvents(this, this);
+        bridge = new AdminPanelBridge(this);
         Objects.requireNonNull(getCommand("adminpanel")).setExecutor(this);
         Objects.requireNonNull(getCommand("adminpanel")).setTabCompleter(this);
         getLogger().info("Dragon Empire Admin Panel enabled.");
     }
-    @Override public void onDisable() { for (UUID id : profiles.keySet()) saveProfile(id); long now=System.currentTimeMillis(); for(Player online:Bukkit.getOnlinePlayers()){PlayerRecord r=record(online.getUniqueId());if(r.sessionStart>0){r.totalPlayMillis+=Math.max(0,now-r.sessionStart);r.sessionStart=0;}} savePlayerRecords();saveMutedPlayers(); }
+    @Override public void onDisable() { if (bridge != null) bridge.shutdown(); for (UUID id : profiles.keySet()) saveProfile(id); long now=System.currentTimeMillis(); for(Player online:Bukkit.getOnlinePlayers()){PlayerRecord r=record(online.getUniqueId());if(r.sessionStart>0){r.totalPlayMillis+=Math.max(0,now-r.sessionStart);r.sessionStart=0;}} savePlayerRecords();saveMutedPlayers(); }
 
     private boolean allowed(CommandSender sender) {
         if (sender.hasPermission("dragonempire.admin")) return true;
@@ -404,10 +406,16 @@ public final class AdminPanel extends JavaPlugin implements Listener, TabExecuto
         });
     }
     private final Map<UUID,Long> delayNext=new HashMap<>();
+    private void openPanel(Player player) {
+        if (bridge == null || !bridge.open(player, () -> openMain(player))) {
+            return;
+        }
+    }
+
     @Override public boolean onCommand(CommandSender s,Command cmd,String label,String[] args) {
         if(!allowed(s))return true;
-        if(args.length==0){if(s instanceof Player p)openMain(p);else s.sendMessage("/ap <open|create|list|run>");return true;}
-        if(args[0].equalsIgnoreCase("open")&&s instanceof Player p){openMain(p);return true;}
+        if(args.length==0){if(s instanceof Player p)openPanel(p);else s.sendMessage("/ap <open|create|list|run>");return true;}
+        if(args[0].equalsIgnoreCase("open")&&s instanceof Player p){openPanel(p);return true;}
         if(args[0].equalsIgnoreCase("create")&&args.length>1&&s instanceof Player p){String n=clean(args[1]);if(n.isEmpty())return true;profile(p.getUniqueId()).chains.putIfAbsent(n,new Chain(n));saveProfile(p.getUniqueId());openEditor(p,n);return true;}
         if(args[0].equalsIgnoreCase("list")&&s instanceof Player p){openChains(p,0);return true;}
         if(args[0].equalsIgnoreCase("run")&&args.length>1&&s instanceof Player p){Chain c=profile(p.getUniqueId()).chains.get(clean(args[1]));if(c!=null)execute(p,c);return true;}
