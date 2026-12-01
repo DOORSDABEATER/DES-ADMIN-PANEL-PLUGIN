@@ -412,13 +412,13 @@ public final class AdminPanel extends JavaPlugin implements Listener, TabExecuto
     }
 
     private void clientPage(Player player, String page, List<String> rows) {
-        String payload = String.join("\\n", rows);
-        bridge.sendTo(player, "DATA\\t" + page + "\\t" + clientEncode(payload));
+        String payload = String.join("\n", rows);
+        bridge.sendTo(player, "DATA\t" + page + "\t" + clientEncode(payload));
     }
 
     void handleClientPacket(Player player, String packet) {
         if (!player.hasPermission("dragonempire.admin")) {
-            bridge.sendTo(player, "ERROR\\tACCESS_DENIED");
+            bridge.sendTo(player, "ERROR\tACCESS_DENIED");
             return;
         }
         String[] parts = packet.split("\\t", -1);
@@ -588,10 +588,10 @@ public final class AdminPanel extends JavaPlugin implements Listener, TabExecuto
                 }
                 default -> { return; }
             }
-            bridge.sendTo(player,"NOTICE\\tAction completed");
+            bridge.sendTo(player,"NOTICE\tAction completed");
         } catch (RuntimeException ex) {
             getLogger().warning("Rejected/failed companion UI action from "+player.getName()+": "+ex.getMessage());
-            bridge.sendTo(player,"ERROR\\tACTION_FAILED");
+            bridge.sendTo(player,"ERROR\tACTION_FAILED");
         }
     }
 
