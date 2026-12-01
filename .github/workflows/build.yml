@@ -2,7 +2,7 @@ name: Build and Paper smoke test
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'ui-rework/**']
   workflow_dispatch:
 
 permissions:
