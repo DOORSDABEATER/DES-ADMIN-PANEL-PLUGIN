@@ -83,7 +83,10 @@ public final class AdminPanelScreen extends Screen {
 
     private void activate(String action, String arg, String extra) {
         switch (action) {
-            case "PAGE" -> Minecraft.getInstance().gui.setScreen(new AdminPanelScreen(arg));
+            case "PAGE" -> {
+                Minecraft.getInstance().gui.setScreen(new AdminPanelScreen(arg));
+                return;
+            }
             case "INFO" -> { }
             case "WEATHER", "TIME", "RULE", "GODFIX", "ABUSE", "CUSTOM_RUN",
                     "CHAIN_RUN", "CHAIN_DELETE", "TP_PLAYER", "WAYPOINT", "SAVE_WAYPOINT" ->
