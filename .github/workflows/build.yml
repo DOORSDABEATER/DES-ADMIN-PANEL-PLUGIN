@@ -83,13 +83,13 @@ jobs:
       - name: Upload plugin JAR
         uses: actions/upload-artifact@v4
         with:
-          name: DragonEmpireAdminPanel-JAR
+          name: DragonEmpireAdminPanel-1.0.5-JAR
           path: build/libs/*.jar
           if-no-files-found: error
 
       - name: Upload Fabric 26.2 client JAR
         uses: actions/upload-artifact@v4
         with:
-          name: DES-Admin-Panel-Fabric-26.2
+          name: DES-Admin-Panel-Fabric-26.2-1.0.5
           path: fabric-client-26.2/build/libs/*.jar
           if-no-files-found: error
