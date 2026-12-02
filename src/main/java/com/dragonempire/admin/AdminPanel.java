@@ -397,15 +397,16 @@ public final class AdminPanel extends JavaPlugin implements Listener, TabExecuto
             else if(action.equals("savewaypoint-coords")){String pending=pendingAbuseNames.remove(id);String[] a=message.trim().split("\\s+");try{if(pending==null||!pending.startsWith("WAYPOINT:")||a.length!=3)throw new IllegalArgumentException();Location loc=new Location(p.getWorld(),Double.parseDouble(a[0]),Double.parseDouble(a[1]),Double.parseDouble(a[2]));saveWaypoint(p,pending.substring(9),loc);}catch(IllegalArgumentException ex){p.sendMessage(PREFIX+ChatColor.RED+"Use coordinates in this format: x y z");openDailyTp(p);}}
             else if(action.equals("newchain")){String n=clean(message);if(n.isEmpty()){p.sendMessage(PREFIX+ChatColor.RED+"Invalid name.");return;}
                 Profile pr=profile(id);if(pr.chains.containsKey(n)){p.sendMessage(PREFIX+ChatColor.RED+"That name already exists.");return;}
-                pr.chains.put(n,new Chain(n));saveProfile(id);refreshClientPageOrInventory(p,"CHAINS",()->openEditor(p,n));
+                pr.chains.put(n,new Chain(n));saveProfile(id);selectedChain.put(id,n);refreshClientPageOrInventory(p,"CHAIN_EDITOR",()->openEditor(p,n));
             } else if(action.startsWith("add:")){String n=action.substring(4);String cmd=message.replaceFirst("^/","").trim();
                 if(cmd.isEmpty()||cmd.contains("\n")){p.sendMessage(PREFIX+ChatColor.RED+"Invalid command.");return;}
-                Chain c=profile(id).chains.get(n);if(c==null)return;long delay=delayNext.getOrDefault(id,0L);delayNext.remove(id);c.steps.add(new Step(cmd,delay));saveProfile(id);refreshClientPageOrInventory(p,"CHAINS",()->openEditor(p,n));
-            } else if(action.startsWith("delay:")){String n=action.substring(6);try{long ticks=Math.max(0,Math.min(72000,Long.parseLong(message)));p.sendMessage(PREFIX+ChatColor.GREEN+"Next step delay set to "+ticks+" ticks.");delayNext.put(id,ticks);refreshClientPageOrInventory(p,"CHAINS",()->openEditor(p,n));}catch(NumberFormatException ex){p.sendMessage(PREFIX+ChatColor.RED+"Enter a number of ticks.");}}
+                Chain c=profile(id).chains.get(n);if(c==null)return;long delay=delayNext.getOrDefault(id,0L);delayNext.remove(id);c.steps.add(new Step(cmd,delay));saveProfile(id);selectedChain.put(id,n);refreshClientPageOrInventory(p,"CHAIN_EDITOR",()->openEditor(p,n));
+            } else if(action.startsWith("delay:")){String n=action.substring(6);try{double seconds=Double.parseDouble(message.trim());if(!Double.isFinite(seconds)||seconds<0||seconds>3600)throw new NumberFormatException();long ticks=Math.round(seconds*20.0);delayNext.put(id,ticks);p.sendMessage(PREFIX+ChatColor.GREEN+"Next step delay set to "+seconds+" seconds.");refreshClientPageOrInventory(p,"CHAIN_EDITOR",()->openEditor(p,n));}catch(NumberFormatException ex){p.sendMessage(PREFIX+ChatColor.RED+"Enter seconds only, e.g. 0.5 or 1.5.");}}
             else if(action.startsWith("rename:")){String old=action.substring(7),n=clean(message);Profile pr=profile(id);Chain c=pr.chains.get(old);if(c!=null&&!n.isEmpty()&&!pr.chains.containsKey(n)){pr.chains.remove(old);c.name=n;pr.chains.put(n,c);saveProfile(id);refreshClientPageOrInventory(p,"CHAINS",()->openEditor(p,n));}else{p.sendMessage(PREFIX+ChatColor.RED+"Invalid name or name already exists.");refreshClientPageOrInventory(p,"CHAINS",()->openEditor(p,old));}}
         });
     }
     private final Map<UUID,Long> delayNext=new HashMap<>();
+    private final Map<UUID,String> selectedChain=new HashMap<>();
 
     private void refreshClientPageOrInventory(Player player, String page, Runnable fallback) {
         if (bridge != null && bridge.isConnected(player)) handleClientPacket(player, "PAGE\t" + page);
@@ -482,15 +483,22 @@ public final class AdminPanel extends JavaPlugin implements Listener, TabExecuto
                     }
                 }
                 case "CHAINS" -> {
-                    rows.add("Create a new personal command chain|CHAIN_CREATE_PROMPT|");
-                    for (Chain c : profile(player.getUniqueId()).chains.values()) {
-                        rows.add("Run: " + c.name + " (" + c.steps.size() + " steps)|CHAIN_RUN|" + c.name);
-                        rows.add("Add command to: " + c.name + "|CHAIN_ADD_PROMPT|" + c.name);
-                        rows.add("Set next delay for: " + c.name + "|CHAIN_DELAY_PROMPT|" + c.name);
-                        rows.add("Rename: " + c.name + "|CHAIN_RENAME_PROMPT|" + c.name);
-                        rows.add("Delete: " + c.name + "|CHAIN_DELETE|" + c.name);
-                        for(int step=0;step<c.steps.size();step++)
-                            rows.add("Remove step "+(step+1)+" from "+c.name+"|CHAIN_STEP_REMOVE|"+c.name+"|"+step);
+                    rows.add("CREATE NEW CHAIN|CHAIN_CREATE_PROMPT|");
+                    for (Chain chain : profile(player.getUniqueId()).chains.values())
+                        rows.add(chain.name + "  •  " + chain.steps.size() + " steps|CHAIN_SELECT|" + chain.name);
+                    rows.add("RUN SELECTED CHAIN|CHAIN_RUN_SELECTED|");
+                }
+                case "CHAIN_EDITOR" -> {
+                    String selected = selectedChain.get(player.getUniqueId());
+                    Chain chain = selected == null ? null : profile(player.getUniqueId()).chains.get(selected);
+                    if (chain == null) { rows.add("No chain selected|INFO|"); break; }
+                    rows.add("ADD STEP|CHAIN_ADD_PROMPT|" + selected);
+                    rows.add("SET DELAY (SECONDS)|CHAIN_DELAY_PROMPT|" + selected);
+                    rows.add("RENAME CHAIN|CHAIN_RENAME_PROMPT|" + selected);
+                    rows.add("DELETE CHAIN|CHAIN_DELETE|" + selected);
+                    for (int step=0; step<chain.steps.size(); step++) {
+                        Step value=chain.steps.get(step);
+                        rows.add("STEP "+(step+1)+"  "+value.command+"|CHAIN_STEP_REMOVE|"+selected+"|"+step);
                     }
                 }
                 case "DAILY" -> {
@@ -564,8 +572,10 @@ public final class AdminPanel extends JavaPlugin implements Listener, TabExecuto
         try {
             switch (action) {
                 case "CHAIN_CREATE_PROMPT" -> ask(player,"newchain","Enter a name for your new personal chain:");
-                case "CHAIN_ADD_PROMPT" -> ask(player,"add:"+parts[2],"Enter the command to append (without the leading slash):");
-                case "CHAIN_DELAY_PROMPT" -> ask(player,"delay:"+parts[2],"Enter delay in ticks for the next step:");
+                case "CHAIN_SELECT" -> selectedChain.put(player.getUniqueId(),parts[2]);
+                case "CHAIN_RUN_SELECTED" -> { String n=selectedChain.get(player.getUniqueId());Chain chain=n==null?null:profile(player.getUniqueId()).chains.get(n);if(chain!=null)execute(player,chain); }
+                case "CHAIN_ADD_PROMPT" -> ask(player,"add:"+parts[2],"Enter the command for this step (without the leading slash):");
+                case "CHAIN_DELAY_PROMPT" -> ask(player,"delay:"+parts[2],"Enter delay in seconds only (e.g. 0.5 or 1.5):");
                 case "CHAIN_RENAME_PROMPT" -> ask(player,"rename:"+parts[2],"Enter the new chain name:");
                 case "CUSTOM_CREATE_PROMPT" -> ask(player,"newabuse-name","Enter a name for your private custom command:");
                 case "CUSTOM_EDIT_PROMPT" -> ask(player,"editabuse:"+parts[2],"Enter the updated command (without the leading slash):");
