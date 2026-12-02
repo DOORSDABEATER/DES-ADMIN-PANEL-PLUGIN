@@ -11,9 +11,10 @@ import java.util.List;
 
 public final class AdminPanelScreen extends Screen {
     private static final int BACKGROUND = 0xF20A1019;
-    private static final int PANEL = 0xF414202C;
-    private static final int CARD = 0xCC172431;
-    private static final int CYAN = 0xFF35D9E8;
+    private static final int PANEL = 0xF416202C;
+    private static final int CARD = 0xE51B2936;
+    private static final int CYAN = 0xFF42D8E8;
+    private static final int BORDER = 0xFF263B49;
     private static final int TEXT = 0xFFF0F7FA;
     private static final int MUTED = 0xFF91A7B5;
 
@@ -55,18 +56,18 @@ public final class AdminPanelScreen extends Screen {
     }
 
     private void geometry() {
-        panelWidth = Math.max(280, Math.min(850, width - 24));
-        panelHeight = Math.max(250, Math.min(500, height - 24));
+        panelWidth = Math.max(300, Math.min(760, width - 24));
+        panelHeight = Math.max(240, Math.min(440, height - 24));
         panelLeft = (width - panelWidth) / 2;
         panelTop = (height - panelHeight) / 2;
-        contentTop = panelTop + 146;
-        contentBottom = panelTop + panelHeight - 34;
+        contentTop = panelTop + 124;
+        contentBottom = panelTop + panelHeight - 42;
     }
 
     @Override
     protected void init() {
         geometry();
-        int navY = panelTop + 78;
+        int navY = panelTop + 70;
         int navX = panelLeft + 16;
         int navGap = 5;
         int navW = Math.max(42, (panelWidth - 32 - 4 * navGap) / 5);
@@ -75,7 +76,7 @@ public final class AdminPanelScreen extends Screen {
         addRenderableWidget(nav("ABUSE", navX + navW + navGap, navY, navW));
         addRenderableWidget(nav("CHAINS", navX + (navW + navGap) * 2, navY, navW));
         addRenderableWidget(nav("DAILY", navX + (navW + navGap) * 3, navY, navW));
-        addRenderableWidget(nav("ACCOUNTS", navX + (navW + navGap) * 4, navY, navW));
+        addRenderableWidget(nav("PLAYERS", navX + (navW + navGap) * 4, navY, navW));
 
         addRenderableWidget(Button.builder(Component.literal("X"), button ->
                 Minecraft.getInstance().gui.setScreen(null))
@@ -90,9 +91,9 @@ public final class AdminPanelScreen extends Screen {
         }
 
         int available = Math.max(40, contentBottom - contentTop);
-        int cellHeight = chainCards ? 66 : 27;
-        int gap = chainCards ? 8 : 3;
-        int columns = chainCards ? 2 : 1;
+        int cellHeight = chainCards ? 66 : 40;
+        int gap = chainCards ? 8 : 7;
+        int columns = 2;
         int rowsPerView = Math.max(1, (available + gap) / (cellHeight + gap));
         visibleRows = rowsPerView * columns;
         int maxOffset = Math.max(0, rows.size() - visibleRows);
@@ -105,9 +106,9 @@ public final class AdminPanelScreen extends Screen {
             String action = fields[1];
             String arg = fields.length > 2 ? fields[2] : "";
             String extra = fields.length > 3 ? fields[3] : "";
-            int col = chainCards ? i % 2 : 0;
-            int row = chainCards ? i / 2 : i;
-            int cellW = chainCards ? (panelWidth - 58) / 2 : panelWidth - 60;
+            int col = i % 2;
+            int row = i / 2;
+            int cellW = (panelWidth - 58) / 2;
             int x = panelLeft + 30 + col * (cellW + 8);
             int y = contentTop + row * (cellHeight + gap);
             addRenderableWidget(Button.builder(Component.literal(label), button -> activate(action, arg, extra))
@@ -170,24 +171,26 @@ public final class AdminPanelScreen extends Screen {
         geometry();
         graphics.fill(0, 0, width, height, 0x99030A10);
         graphics.fill(panelLeft, panelTop, panelLeft + panelWidth, panelTop + panelHeight, BACKGROUND);
+        graphics.fill(panelLeft, panelTop, panelLeft + panelWidth, panelTop + panelHeight, BORDER);
+        graphics.fill(panelLeft + 1, panelTop + 1, panelLeft + panelWidth - 1, panelTop + panelHeight - 1, BACKGROUND);
         graphics.fill(panelLeft, panelTop, panelLeft + panelWidth, panelTop + 4, CYAN);
         graphics.fill(panelLeft + 1, panelTop + 1, panelLeft + panelWidth - 1, panelTop + 70, PANEL);
         graphics.fill(panelLeft + 16, panelTop + 16, panelLeft + 20, panelTop + 52, CYAN);
         graphics.text(font, Component.literal("DRAGON EMPIRE"), panelLeft + 30, panelTop + 16, TEXT);
-        graphics.text(font, Component.literal("ADMINISTRATION // CLIENT CONSOLE"), panelLeft + 30, panelTop + 34, MUTED);
+        graphics.text(font, Component.literal("ADMINISTRATION  /  SECURE CLIENT CONSOLE"), panelLeft + 30, panelTop + 34, MUTED);
         graphics.text(font, Component.literal("● LINK READY"), panelLeft + panelWidth - 170, panelTop + 25, CYAN);
-        graphics.fill(panelLeft + 14, panelTop + 108, panelLeft + panelWidth - 14, panelTop + 109, CYAN);
-        graphics.text(font, Component.literal(page), panelLeft + 30, panelTop + 122, CYAN);
+        graphics.fill(panelLeft + 14, panelTop + 99, panelLeft + panelWidth - 14, panelTop + 100, BORDER);
+        graphics.text(font, Component.literal(page.replace("_", " ")), panelLeft + 30, panelTop + 111, CYAN);
 
         if (!loaded) {
             graphics.text(font, Component.literal("REQUESTING LIVE SERVER DATA..."), panelLeft + 30, contentTop + 8, TEXT);
         } else if (rows.isEmpty()) {
             graphics.text(font, Component.literal("No entries available on this page."), panelLeft + 30, contentTop + 8, MUTED);
         } else if (rows.size() > visibleRows) {
-            graphics.text(font, Component.literal("Scroll inside this panel to see more entries"), panelLeft + 30, panelTop + panelHeight - 22, MUTED);
+            graphics.text(font, Component.literal("SCROLL FOR MORE"), panelLeft + 30, panelTop + panelHeight - 25, MUTED);
         }
         if ("CHAINS".equals(page)) {
-            graphics.text(font, Component.literal(chainCards ? "BOXED CHAIN VIEW" : "COMPACT LIST VIEW"), panelLeft + 30, panelTop + 134, MUTED);
+            graphics.text(font, Component.literal(chainCards ? "VISUAL CHAIN CARDS" : "COMPACT GRID VIEW"), panelLeft + 30, panelTop + 124, MUTED);
         }
         super.extractRenderState(graphics, mouseX, mouseY, partialTick);
     }
