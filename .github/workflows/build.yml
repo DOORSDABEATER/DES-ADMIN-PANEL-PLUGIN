@@ -83,7 +83,7 @@ jobs:
       - name: Upload plugin JAR
         uses: actions/upload-artifact@v4
         with:
-          name: DragonEmpireAdminPanel-1.2.0-JAR
+          name: DragonEmpireAdminPanel-1.2.1-JAR
           path: build/libs/*.jar
           if-no-files-found: error
 
