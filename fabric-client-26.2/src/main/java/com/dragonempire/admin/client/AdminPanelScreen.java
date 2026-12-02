@@ -213,6 +213,10 @@ public final class AdminPanelScreen extends Screen {
         } else if (rows.size() > visibleRows) {
             graphics.text(font, Component.literal("SCROLL FOR MORE"), panelLeft + 30, panelTop + panelHeight - 25, MUTED);
         }
+        if ("CHAINS".equals(page)) {
+            graphics.text(font, Component.literal(chainCards ? "VISUAL CHAIN CARDS" : "COMPACT GRID VIEW"), panelLeft + 30, panelTop + 124, MUTED);
+        }
+        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
         int cellHeight = chainCards ? 66 : 40;
         int gap = chainCards ? 8 : 7;
         int cellW = (panelWidth - 58) / 2;
@@ -231,10 +235,6 @@ public final class AdminPanelScreen extends Screen {
         }
         java.util.UUID selectedPlayer = playerUuid(page);
         if (selectedPlayer != null) drawPlayerHead(graphics, selectedPlayer, panelLeft + panelWidth - 64, panelTop + 108, 32);
-        if ("CHAINS".equals(page)) {
-            graphics.text(font, Component.literal(chainCards ? "VISUAL CHAIN CARDS" : "COMPACT GRID VIEW"), panelLeft + 30, panelTop + 124, MUTED);
-        }
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
     }
 
     @Override
