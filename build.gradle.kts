@@ -3,7 +3,7 @@ plugins {
 }
 
 group = "com.dragonempire"
-version = "1.2.0"
+version = "1.2.1"
 
 repositories {
     // Resolve Paper API metadata from Paper first; Maven Central can rate-limit
