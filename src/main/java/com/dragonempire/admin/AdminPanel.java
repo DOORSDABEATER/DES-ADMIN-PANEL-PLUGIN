@@ -498,7 +498,7 @@ public final class AdminPanel extends JavaPlugin implements Listener, TabExecuto
                     rows.add("DELETE CHAIN|CHAIN_DELETE|" + selected);
                     for (int step=0; step<chain.steps.size(); step++) {
                         Step value=chain.steps.get(step);
-                        rows.add("STEP "+(step+1)+"  "+value.command+"|CHAIN_STEP_REMOVE|"+selected+"|"+step);
+                        rows.add("STEP "+(step+1)+"  "+value.command+"  ["+(value.delay/20.0)+"s]|CHAIN_STEP_REMOVE|"+selected+"|"+step);
                     }
                 }
                 case "DAILY" -> {
