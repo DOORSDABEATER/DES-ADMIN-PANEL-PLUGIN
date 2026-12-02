@@ -434,16 +434,35 @@ public final class AdminPanel extends JavaPlugin implements Listener, TabExecuto
             int pageIndex = 0;
             if (!page.equals(pageBase)) try { pageIndex = Math.max(0,Integer.parseInt(page.substring(pageBase.length()+1))); } catch (NumberFormatException ignored) {}
             List<String> rows = new ArrayList<>();
-            switch (pageBase) {
+            if (pageBase.startsWith("PLAYER-")) {
+                try {
+                    OfflinePlayer target = Bukkit.getOfflinePlayer(UUID.fromString(pageBase.substring(7)));
+                    UUID uid = target.getUniqueId();
+                    boolean online = target.isOnline();
+                    boolean muted = mutedPlayers.contains(uid);
+                    String name = accountName(target);
+                    boolean banned = target.getName()!=null && Bukkit.getBanList(BanList.Type.NAME).isBanned(target.getName());
+                    rows.add(name + (online ? "  •  ONLINE" : "  •  OFFLINE") + "|INFO|");
+                    if (online) {
+                        rows.add("TELEPORT TO PLAYER|ACCOUNT|" + uid + "|TP");
+                        rows.add("BRING PLAYER TO ME|ACCOUNT|" + uid + "|BRING");
+                        rows.add("KICK PLAYER|ACCOUNT|" + uid + "|KICK");
+                    }
+                    rows.add((muted ? "UNMUTE PLAYER" : "MUTE PLAYER") + "|ACCOUNT|" + uid + "|MUTE");
+                    rows.add((banned ? "UNBAN PLAYER" : "BAN PLAYER") + "|ACCOUNT|" + uid + "|BAN");
+                    rows.add((target.isWhitelisted() ? "REMOVE WHITELIST" : "ADD TO WHITELIST") + "|ACCOUNT|" + uid + "|WHITELIST");
+                    rows.add("PLAYER INFORMATION|ACCOUNT|" + uid + "|INFO");
+                    rows.add("BACK TO ONLINE PLAYERS|PAGE|PLAYERS_ONLINE");
+                } catch (IllegalArgumentException ignored) { rows.add("Invalid player profile|INFO|"); }
+            } else switch (pageBase) {
                 case "OVERVIEW" -> {
-                    rows.add("Online players: " + Bukkit.getOnlinePlayers().size() + "|INFO|");
-                    rows.add("Loaded worlds: " + Bukkit.getWorlds().size() + "|INFO|");
-                    rows.add("Admin permission verified|INFO|");
-                    rows.add("Open Admin Abuse|PAGE|ABUSE");
-                    rows.add("Open Command Chains|PAGE|CHAINS");
-                    rows.add("Open Daily Use|PAGE|DAILY");
-                    rows.add("Open Account Management|PAGE|ACCOUNTS");
-                    rows.add("Open Activity Log|PAGE|ACTIVITY");
+                    rows.add("ONLINE PLAYERS|INFO|");
+                    rows.add("Connected now: " + Bukkit.getOnlinePlayers().size() + "|INFO|");
+                    rows.add("ADMIN ABUSE|PAGE|ABUSE");
+                    rows.add("COMMAND CHAINS|PAGE|CHAINS");
+                    rows.add("DAILY CONTROLS|PAGE|DAILY");
+                    rows.add("PLAYERS|PAGE|PLAYERS");
+                    rows.add("ACTIVITY LOG|PAGE|ACTIVITY");
                 }
                 case "ABUSE" -> {
                     rows.add("Create private custom command|CUSTOM_CREATE_PROMPT|");
@@ -475,35 +494,50 @@ public final class AdminPanel extends JavaPlugin implements Listener, TabExecuto
                     }
                 }
                 case "DAILY" -> {
-                    rows.add("Weather: Rain|WEATHER|RAIN");
-                    rows.add("Weather: Thunder|WEATHER|THUNDER");
-                    rows.add("Weather: Clear|WEATHER|CLEAR");
-                    for (String time : new String[]{"DAWN","DAY","NOON","AFTERNOON","EVENING","NIGHT","MIDNIGHT"})
-                        rows.add("Set time: " + time + "|TIME|" + time);
-                    rows.add("Repair accidental invulnerability for all online players|GODFIX|ALL");
-                    for (RuleEntry rule : IMPORTANT_RULES)
-                        rows.add("Toggle " + rule.name + " (currently " + ruleStatus(rule.rule) + ")|RULE|" + rule.name);
-                    rows.add("Set custom coordinate destination|TP_COORDS_PROMPT|");
-                    rows.add("Run selected teleport destination|RUN_TP|");
-                    rows.add("Save current location as shared waypoint|SAVE_WAYPOINT_PROMPT|");
-                    for (Waypoint w : waypoints.values())
-                        rows.add("Teleport to waypoint: " + w.name + "|WAYPOINT|" + w.id);
+                    rows.add("TELEPORT & WAYPOINTS|PAGE|DAILY_TP");
+                    rows.add("WEATHER CONTROLS|PAGE|DAILY_WEATHER");
+                    rows.add("TIME CONTROLS|PAGE|DAILY_TIME");
+                    rows.add("GAMERULES|PAGE|DAILY_RULES");
+                    rows.add("ACTIVITY LOG|PAGE|ACTIVITY");
+                    rows.add("REPAIR INVULNERABILITY|GODFIX|ALL");
+                }
+                case "DAILY_TP" -> {
+                    rows.add("SET COORDINATE DESTINATION|TP_COORDS_PROMPT|");
+                    rows.add("RUN SELECTED TELEPORT|RUN_TP|");
+                    rows.add("SAVE CURRENT LOCATION|SAVE_WAYPOINT_PROMPT|");
+                    rows.add("OPEN SHARED WAYPOINTS|PAGE|DAILY_WAYPOINTS");
                     for (Player online : Bukkit.getOnlinePlayers()) {
-                        rows.add("Teleport yourself to " + online.getName() + "|TP_PLAYER|" + online.getUniqueId());
-                        rows.add("Teleport " + online.getName() + " to you|TP_TO_ME|" + online.getUniqueId());
+                        rows.add("TELEPORT TO " + online.getName() + "|TP_PLAYER|" + online.getUniqueId());
+                        rows.add("BRING " + online.getName() + " TO ME|TP_TO_ME|" + online.getUniqueId());
                     }
                 }
-                case "ACCOUNTS" -> {
-                    for (OfflinePlayer target : knownPlayers()) {
-                        String label = accountName(target) + (target.isOnline() ? " [ONLINE]" : " [OFFLINE]");
-                        rows.add(label + " — kick|ACCOUNT|" + target.getUniqueId() + "|KICK");
-                        rows.add(label + " — mute/unmute|ACCOUNT|" + target.getUniqueId() + "|MUTE");
-                        rows.add(label + " — ban/unban|ACCOUNT|" + target.getUniqueId() + "|BAN");
-                        rows.add(label + " — whitelist toggle|ACCOUNT|" + target.getUniqueId() + "|WHITELIST");
-                        rows.add(label + " — teleport to|ACCOUNT|" + target.getUniqueId() + "|TP");
-                        rows.add(label + " — account info|ACCOUNT|" + target.getUniqueId() + "|INFO");
-                    }
+                case "DAILY_WAYPOINTS" -> {
+                    rows.add("SAVE CURRENT LOCATION|SAVE_WAYPOINT_PROMPT|");
+                    for (Waypoint w : waypoints.values())
+                        rows.add(w.name + " — " + w.world + " " + w.x + " " + w.y + " " + w.z + "|WAYPOINT|" + w.id);
                 }
+                case "DAILY_WEATHER" -> {
+                    rows.add("RAIN|WEATHER|RAIN"); rows.add("THUNDER|WEATHER|THUNDER"); rows.add("CLEAR|WEATHER|CLEAR");
+                }
+                case "DAILY_TIME" -> {
+                    for (String time : new String[]{"DAWN","DAY","NOON","AFTERNOON","EVENING","NIGHT","MIDNIGHT"})
+                        rows.add(time + "|TIME|" + time);
+                }
+                case "DAILY_RULES" -> {
+                    for (RuleEntry rule : IMPORTANT_RULES)
+                        rows.add(rule.name + " — " + ruleStatus(rule.rule) + "|RULE|" + rule.name);
+                }
+                case "PLAYERS" -> {
+                    rows.add("ONLINE PLAYERS ("+Bukkit.getOnlinePlayers().size()+")|PAGE|PLAYERS_ONLINE");
+                    rows.add("OFFLINE PLAYERS|PAGE|PLAYERS_OFFLINE");
+                }
+                case "PLAYERS_ONLINE", "PLAYERS_OFFLINE" -> {
+                    boolean onlineOnly = pageBase.equals("PLAYERS_ONLINE");
+                    for (OfflinePlayer target : knownPlayers()) if (target.isOnline() == onlineOnly)
+                        rows.add(accountName(target) + (onlineOnly ? "  •  ONLINE" : "  •  OFFLINE") + "|PAGE|PLAYER-" + target.getUniqueId());
+                    if (rows.isEmpty()) rows.add(onlineOnly ? "No players online|INFO|" : "No offline players found|INFO|");
+                }
+                case "ACCOUNTS" -> rows.add("Use PLAYERS for Online and Offline lists|PAGE|PLAYERS");
                 case "ACTIVITY" -> {
                     YamlConfiguration y = YamlConfiguration.loadConfiguration(activityLogFile());
                     List<Map<?, ?>> entries = y.getMapList("entries");
@@ -515,7 +549,7 @@ public final class AdminPanel extends JavaPlugin implements Listener, TabExecuto
                 }
                 default -> rows.add("Unknown page|INFO|");
             }
-            int pageSize=4;
+            int pageSize=24;
             if(rows.size()>pageSize){
                 int start=Math.min(pageIndex*pageSize,Math.max(0,rows.size()-1));
                 List<String> visible=new ArrayList<>(rows.subList(start,Math.min(start+pageSize,rows.size())));
