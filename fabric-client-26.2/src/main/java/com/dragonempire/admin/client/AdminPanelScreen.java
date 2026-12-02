@@ -59,12 +59,12 @@ public final class AdminPanelScreen extends Screen {
     }
 
     private void geometry() {
-        panelWidth = Math.max(300, Math.min(760, width - 24));
-        panelHeight = Math.max(240, Math.min(440, height - 24));
+        panelWidth = Math.max(300, Math.min(660, width - 48));
+        panelHeight = Math.max(220, Math.min(410, height - 36));
         panelLeft = (width - panelWidth) / 2;
         panelTop = (height - panelHeight) / 2;
-        contentTop = panelTop + 124;
-        contentBottom = panelTop + panelHeight - 42;
+        contentTop = panelTop + 116;
+        contentBottom = panelTop + panelHeight - 38;
     }
 
     @Override
@@ -94,8 +94,8 @@ public final class AdminPanelScreen extends Screen {
         }
 
         int available = Math.max(40, contentBottom - contentTop);
-        int cellHeight = chainCards ? 66 : 40;
-        int gap = chainCards ? 8 : 7;
+        int cellHeight = chainCards ? 54 : 32;
+        int gap = chainCards ? 6 : 5;
         int columns = 2;
         int rowsPerView = Math.max(1, (available + gap) / (cellHeight + gap));
         visibleRows = rowsPerView * columns;
@@ -111,8 +111,8 @@ public final class AdminPanelScreen extends Screen {
             String extra = fields.length > 3 ? fields[3] : "";
             int col = i % 2;
             int row = i / 2;
-            int cellW = (panelWidth - 58) / 2;
-            int x = panelLeft + 30 + col * (cellW + 8);
+            int cellW = (panelWidth - 48) / 2;
+            int x = panelLeft + 24 + col * (cellW + 8);
             int y = contentTop + row * (cellHeight + gap);
             addRenderableWidget(Button.builder(Component.literal(label), button -> activate(action, arg, extra))
                     .bounds(x, y, cellW, cellHeight - 2).build());
@@ -162,7 +162,7 @@ public final class AdminPanelScreen extends Screen {
             case "INFO" -> { }
             case "WEATHER", "TIME", "RULE", "GODFIX", "ABUSE", "CUSTOM_RUN", "CUSTOM_TOGGLE", "CUSTOM_DELETE",
                     "CUSTOM_CREATE_PROMPT", "CUSTOM_EDIT_PROMPT", "CHAIN_CREATE_PROMPT", "CHAIN_ADD_PROMPT",
-                    "CHAIN_DELAY_PROMPT", "CHAIN_RENAME_PROMPT", "CHAIN_RUN", "CHAIN_DELETE", "CHAIN_STEP_REMOVE",
+                    "CHAIN_DELAY_PROMPT", "CHAIN_RENAME_PROMPT", "CHAIN_RUN", "CHAIN_DELETE", "CHAIN_STEP_REMOVE", "CHAIN_SELECT", "CHAIN_RUN_SELECTED", "CHAIN_EDIT",
                     "TP_PLAYER", "TP_TO_ME", "RUN_TP", "TP_COORDS_PROMPT", "SAVE_WAYPOINT_PROMPT", "WAYPOINT", "SAVE_WAYPOINT" ->
                     DESAdminClient.runAction(action, arg, extra);
             case "ACCOUNT" -> DESAdminClient.runAction("ACCOUNT", arg, extra);
@@ -207,15 +207,15 @@ public final class AdminPanelScreen extends Screen {
         } else if (rows.isEmpty()) {
             graphics.text(font, Component.literal("No entries available on this page."), panelLeft + 30, contentTop + 8, MUTED);
         } else if (rows.size() > visibleRows) {
-            graphics.text(font, Component.literal("SCROLL FOR MORE"), panelLeft + 30, panelTop + panelHeight - 25, MUTED);
+            graphics.text(font, Component.literal("SCROLL FOR MORE"), panelLeft + 24, panelTop + panelHeight - 22, MUTED);
         }
         if ("CHAINS".equals(page)) {
             graphics.text(font, Component.literal(chainCards ? "VISUAL CHAIN CARDS" : "COMPACT GRID VIEW"), panelLeft + 30, panelTop + 124, MUTED);
         }
         super.extractRenderState(graphics, mouseX, mouseY, partialTick);
-        int cellHeight = chainCards ? 66 : 40;
-        int gap = chainCards ? 8 : 7;
-        int cellW = (panelWidth - 58) / 2;
+        int cellHeight = chainCards ? 54 : 32;
+        int gap = chainCards ? 6 : 5;
+        int cellW = (panelWidth - 48) / 2;
         int maxVisible = Math.min(visibleRows, Math.max(0, rows.size() - scrollOffset));
         for (int i = 0; i < maxVisible; i++) {
             String[] fields = rows.get(scrollOffset + i);
@@ -225,7 +225,7 @@ public final class AdminPanelScreen extends Screen {
             if (uuid == null) continue;
             int col = i % 2;
             int row = i / 2;
-            int x = panelLeft + 30 + col * (cellW + 8);
+            int x = panelLeft + 24 + col * (cellW + 8);
             int y = contentTop + row * (cellHeight + gap);
             drawPlayerHead(graphics, uuid, x + 8, y + 9, 20);
         }
