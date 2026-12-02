@@ -4,7 +4,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.resources.DefaultPlayerSkin;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
@@ -133,13 +132,10 @@ public final class AdminPanelScreen extends Screen {
 
     private void drawPlayerHead(GuiGraphicsExtractor graphics, java.util.UUID uuid, int x, int y, int size) {
         Minecraft client = Minecraft.getInstance();
-        ResourceLocation texture = null;
+        var texture = DefaultPlayerSkin.get(uuid).body().texturePath();
         if (client.getConnection() != null) {
             PlayerInfo info = client.getConnection().getPlayerInfo(uuid);
             if (info != null) texture = info.getSkin().body().texturePath();
-        }
-        if (texture == null) {
-            texture = DefaultPlayerSkin.get(uuid).body().texturePath();
         }
         graphics.blit(RenderPipelines.GUI_TEXTURED, texture, x, y, 8, 8, size, size, 64, 64);
         graphics.blit(RenderPipelines.GUI_TEXTURED, texture, x, y, 40, 8, size, size, 64, 64);
