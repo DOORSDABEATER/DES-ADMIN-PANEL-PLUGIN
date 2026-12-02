@@ -87,10 +87,35 @@ public final class AdminPanelScreen extends Screen {
 
         if (!loaded) DESAdminClient.requestPage(page);
 
-        if ("CHAINS".equals(page)) {
-            addRenderableWidget(Button.builder(Component.literal(chainCards ? "LIST VIEW" : "CARD VIEW"), button ->
-                    Minecraft.getInstance().gui.setScreen(new AdminPanelScreen(page, rowData, loaded, scrollOffset, !chainCards)))
-                    .bounds(panelLeft + panelWidth - 142, panelTop + 116, 112, 20).build());
+        if ("CHAINS".equals(page) && loaded) {
+            int buttonW = 150;
+            addRenderableWidget(Button.builder(Component.literal("CREATE"), button ->
+                    DESAdminClient.runAction("CHAIN_CREATE_PROMPT", ""))
+                    .bounds(panelLeft + (panelWidth - buttonW) / 2, contentTop + 2, buttonW, 24).build());
+            int chainCount = Math.max(0, rows.size() - 2);
+            int cellW = (panelWidth - 64) / 3;
+            int cellH = 34, gap = 7;
+            for (int i = 0; i < chainCount; i++) {
+                String[] fields = rows.get(i + 1);
+                if (fields.length < 3 || !"CHAIN_SELECT".equals(fields[1])) continue;
+                int col = i % 3, row = i / 3;
+                int x = panelLeft + 24 + col * (cellW + 8);
+                int y = contentTop + 38 + row * (cellH + gap);
+                addRenderableWidget(Button.builder(Component.literal(fields[0]), b ->
+                        DESAdminClient.runAction("CHAIN_SELECT", fields[2], ""))
+                        .bounds(x, y, cellW, cellH).build());
+            }
+            addRenderableWidget(Button.builder(Component.literal("RUN SELECTED"), b ->
+                    DESAdminClient.runAction("CHAIN_RUN_SELECTED", ""))
+                    .bounds(panelLeft + panelWidth - 164, panelTop + panelHeight - 31, 140, 22).build());
+        }
+        if ("CHAIN_EDITOR".equals(page) && loaded && rows.size() >= 4) {
+            addRenderableWidget(Button.builder(Component.literal("ADD STEP"), b ->
+                    activate(rows.get(0)[1], rows.get(0).length > 2 ? rows.get(0)[2] : "", ""))
+                    .bounds(panelLeft + panelWidth - 310, panelTop + panelHeight - 31, 136, 22).build());
+            addRenderableWidget(Button.builder(Component.literal("SET DELAY"), b ->
+                    activate(rows.get(1)[1], rows.get(1).length > 2 ? rows.get(1)[2] : "", ""))
+                    .bounds(panelLeft + panelWidth - 164, panelTop + panelHeight - 31, 140, 22).build());
         }
 
         int available = Math.max(40, contentBottom - contentTop);
@@ -101,7 +126,7 @@ public final class AdminPanelScreen extends Screen {
         visibleRows = rowsPerView * columns;
         int maxOffset = Math.max(0, rows.size() - visibleRows);
         int offset = Math.min(scrollOffset, maxOffset);
-        int shown = Math.min(visibleRows, Math.max(0, rows.size() - offset));
+        int shown = ("CHAINS".equals(page) || "CHAIN_EDITOR".equals(page)) ? 0 : Math.min(visibleRows, Math.max(0, rows.size() - offset));
 
         for (int i = 0; i < shown; i++) {
             String[] fields = rows.get(offset + i);
@@ -170,15 +195,49 @@ public final class AdminPanelScreen extends Screen {
         }
     }
 
+    private void drawChainLayout(GuiGraphicsExtractor graphics) {
+        if (!loaded) return;
+        if ("CHAINS".equals(page)) {
+            int count = Math.max(0, rows.size() - 2);
+            int cellW = (panelWidth - 64) / 3, cellH = 34, gap = 7;
+            for (int i = 0; i < count; i++) {
+                String[] fields = rows.get(i + 1);
+                if (fields.length < 3 || !"CHAIN_SELECT".equals(fields[1])) continue;
+                int col=i%3, row=i/3, x=panelLeft+24+col*(cellW+8), y=contentTop+38+row*(cellH+gap);
+                graphics.fill(x, y, x+cellW, y+cellH, CARD);
+                graphics.fill(x, y, x+3, y+cellH, CYAN);
+            }
+        } else if ("CHAIN_EDITOR".equals(page) && rows.size() > 4) {
+            int count=Math.min(10, rows.size()-4), cols=5;
+            int cellW=(panelWidth-64)/cols, cellH=54, gap=6;
+            for(int i=0;i<count;i++) {
+                String[] fields=rows.get(i+4);
+                int col=i%cols,row=i/cols,x=panelLeft+24+col*(cellW+8),y=contentTop+12+row*(cellH+24);
+                graphics.fill(x,y,x+cellW,y+cellH,CARD);
+                graphics.fill(x,y,x+cellW,y+2,CYAN);
+                String label=fields[0];
+                graphics.text(font,Component.literal(label.length()>24?label.substring(0,21)+"...":label),x+5,y+17,TEXT);
+                if(i<count-1) {
+                    int ax=x+cellW+1, ay=y+27;
+                    graphics.text(font,Component.literal("—>"),ax,ay,CYAN);
+                    if(fields.length>0 && label.contains("[")) {
+                        int start=label.lastIndexOf('['),end=label.lastIndexOf(']');
+                        if(start>=0&&end>start) graphics.text(font,Component.literal(label.substring(start+1,end)),ax,ay-11,MUTED);
+                    }
+                }
+            }
+        }
+    }
+
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         if ("CHAINS".equals(page) && loaded && button == 1
                 && mouseX >= panelLeft + 24 && mouseX <= panelLeft + panelWidth - 24
                 && mouseY >= contentTop && mouseY <= contentBottom) {
-            int cellHeight = 32, gap = 5, cellW = (panelWidth - 48) / 2;
-            int col = mouseX < panelLeft + 24 + cellW ? 0 : 1;
-            int row = (int)(mouseY - contentTop) / (cellHeight + gap);
-            int index = scrollOffset + row * 2 + col;
+            int cellH=34,gap=7,cellW=(panelWidth-64)/3;
+            int col=Math.min(2,Math.max(0,(int)(mouseX-panelLeft-24)/(cellW+8)));
+            int row=Math.max(0,(int)(mouseY-contentTop-38)/(cellH+gap));
+            int index=1+row*3+col;
             if (index >= 0 && index < rows.size()) {
                 String[] fields = rows.get(index);
                 if (fields.length > 2 && "CHAIN_SELECT".equals(fields[1])) {
@@ -233,6 +292,7 @@ public final class AdminPanelScreen extends Screen {
         if ("CHAINS".equals(page)) {
             graphics.text(font, Component.literal(chainCards ? "VISUAL CHAIN CARDS" : "COMPACT GRID VIEW"), panelLeft + 30, panelTop + 124, MUTED);
         }
+        drawChainLayout(graphics);
         super.extractRenderState(graphics, mouseX, mouseY, partialTick);
         int cellHeight = chainCards ? 54 : 32;
         int gap = chainCards ? 6 : 5;
