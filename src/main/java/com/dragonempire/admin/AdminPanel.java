@@ -166,11 +166,11 @@ public final class AdminPanel extends JavaPlugin implements Listener, TabExecuto
         for (int i=0;i<inv.getSize();i++) if (inv.getItem(i)==null) inv.setItem(i,pane);
     }
     private void openMain(Player p) {
-        Inventory inv = Bukkit.createInventory(null,54,MAIN);
-        inv.setItem(11,item(Material.NETHER_STAR,ChatColor.LIGHT_PURPLE+"ADMIN ABUSE","",ChatColor.GRAY+"Abilities, chaos and server-wide fun",ChatColor.YELLOW+"Click to open"));
-        inv.setItem(13,item(Material.WRITABLE_BOOK,ChatColor.AQUA+"COMMAND CHAINS","",ChatColor.GRAY+"Your personal saved sequences",ChatColor.YELLOW+"Click to open"));
-        inv.setItem(15,item(Material.PLAYER_HEAD,ChatColor.GREEN+"DAILY USE","",ChatColor.GRAY+"Teleport, weather, time, gamerules and activity log",ChatColor.YELLOW+"Click to open"));
-        inv.setItem(49,item(Material.BARRIER,ChatColor.RED+"CLOSE")); fill(inv); p.openInventory(inv);
+        Inventory inv = Bukkit.createInventory(null,36,MAIN);
+        inv.setItem(11,item(Material.NETHER_STAR,ChatColor.LIGHT_PURPLE+"ADMIN ABUSE","",ChatColor.GRAY+"Admin-only tools and shared commands",ChatColor.YELLOW+"Open section"));
+        inv.setItem(13,item(Material.WRITABLE_BOOK,ChatColor.AQUA+"COMMAND CHAINS","",ChatColor.GRAY+"Your private saved command sequences",ChatColor.YELLOW+"Open section"));
+        inv.setItem(15,item(Material.PLAYER_HEAD,ChatColor.GREEN+"DAILY USE","",ChatColor.GRAY+"Teleport, waypoints, players and server controls",ChatColor.YELLOW+"Open section"));
+        inv.setItem(31,item(Material.BARRIER,ChatColor.RED+"CLOSE")); fill(inv); p.openInventory(inv);
     }
     private void openAbuse(Player p) {
         Inventory inv=Bukkit.createInventory(null,54,ChatColor.DARK_PURPLE+"✦ ADMIN ABUSE");
@@ -436,7 +436,7 @@ public final class AdminPanel extends JavaPlugin implements Listener, TabExecuto
             UUID target=accountSlots.getOrDefault(id,Collections.emptyMap()).get(e.getSlot());if(target!=null){selectedAccounts.put(id,target);openAccountDetail(p);}return;
         }
         if(title.equals(ACCOUNT_DETAIL)){
-            OfflinePlayer target=selectedAccount(p);if(target==null){openAccountList(p,0);return;}if(name.equals("BACK")){openAccountList(p,accountPages.getOrDefault(id,0));return;}
+            OfflinePlayer target=selectedAccount(p);if(target==null){openAccountList(p,0,true);return;}if(name.equals("BACK")){openAccountList(p,accountPages.getOrDefault(id,0),target.isOnline());return;}
             if(name.equals("KICK")){Player online=target.getPlayer();if(online!=null){online.kickPlayer(ChatColor.RED+"Kicked by an administrator.");logActivity(p,"KICK",target.getName());p.sendMessage(PREFIX+ChatColor.YELLOW+"Kicked "+target.getName()+".");}else p.sendMessage(PREFIX+ChatColor.RED+"That player is offline.");openAccountDetail(p);return;}
             if(name.equals("BAN")||name.equals("UNBAN")){toggleBan(p,target);return;}if(name.equals("MUTE")||name.equals("UNMUTE")){toggleMute(p,target);return;}if(name.equals("WHITELIST")||name.equals("REMOVE WHITELIST")){toggleWhitelist(p,target);return;}if(name.equals("PLAYER INFO")){openAccountInfo(p);return;}
             if(name.equals("TELEPORT TO PLAYER")){Player online=target.getPlayer();if(online!=null){p.teleport(online.getLocation());logActivity(p,"TELEPORT","Teleported to "+target.getName());p.sendMessage(PREFIX+ChatColor.GREEN+"Teleported to "+target.getName()+".");}else p.sendMessage(PREFIX+ChatColor.RED+"That player is offline.");openAccountDetail(p);return;}if(name.equals("BRING PLAYER")){Player online=target.getPlayer();if(online!=null){online.teleport(p.getLocation());logActivity(p,"BRING PLAYER",target.getName()+" to "+p.getName());p.sendMessage(PREFIX+ChatColor.GREEN+"Brought "+target.getName()+" to you.");}else p.sendMessage(PREFIX+ChatColor.RED+"That player is offline.");openAccountDetail(p);return;}return;
