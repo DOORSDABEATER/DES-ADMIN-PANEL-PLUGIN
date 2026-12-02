@@ -1,6 +1,10 @@
 package com.dragonempire.admin.client;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.PlayerInfo;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.resources.DefaultPlayerSkin;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
@@ -127,6 +131,26 @@ public final class AdminPanelScreen extends Screen {
         }
     }
 
+    private void drawPlayerHead(GuiGraphicsExtractor graphics, java.util.UUID uuid, int x, int y, int size) {
+        Minecraft client = Minecraft.getInstance();
+        ResourceLocation texture = null;
+        if (client.getConnection() != null) {
+            PlayerInfo info = client.getConnection().getPlayerInfo(uuid);
+            if (info != null) texture = info.getSkin().body().texturePath();
+        }
+        if (texture == null) {
+            texture = DefaultPlayerSkin.get(uuid).body().texturePath();
+        }
+        graphics.blit(RenderPipelines.GUI_TEXTURED, texture, x, y, 8, 8, size, size, 64, 64);
+        graphics.blit(RenderPipelines.GUI_TEXTURED, texture, x, y, 40, 8, size, size, 64, 64);
+    }
+
+    private java.util.UUID playerUuid(String value) {
+        if (value == null || !value.startsWith("PLAYER-")) return null;
+        try { return java.util.UUID.fromString(value.substring(7)); }
+        catch (IllegalArgumentException ignored) { return null; }
+    }
+
     private Button nav(String label, int x, int y, int w) {
         return Button.builder(Component.literal(label), button ->
                 Minecraft.getInstance().gui.setScreen(new AdminPanelScreen(label)))
@@ -189,6 +213,24 @@ public final class AdminPanelScreen extends Screen {
         } else if (rows.size() > visibleRows) {
             graphics.text(font, Component.literal("SCROLL FOR MORE"), panelLeft + 30, panelTop + panelHeight - 25, MUTED);
         }
+        int cellHeight = chainCards ? 66 : 40;
+        int gap = chainCards ? 8 : 7;
+        int cellW = (panelWidth - 58) / 2;
+        int maxVisible = Math.min(visibleRows, Math.max(0, rows.size() - scrollOffset));
+        for (int i = 0; i < maxVisible; i++) {
+            String[] fields = rows.get(scrollOffset + i);
+            String action = fields.length > 1 ? fields[1] : "";
+            String arg = fields.length > 2 ? fields[2] : "";
+            java.util.UUID uuid = action.equals("PAGE") ? playerUuid(arg) : null;
+            if (uuid == null) continue;
+            int col = i % 2;
+            int row = i / 2;
+            int x = panelLeft + 30 + col * (cellW + 8);
+            int y = contentTop + row * (cellHeight + gap);
+            drawPlayerHead(graphics, uuid, x + 8, y + 9, 20);
+        }
+        java.util.UUID selectedPlayer = playerUuid(page);
+        if (selectedPlayer != null) drawPlayerHead(graphics, selectedPlayer, panelLeft + panelWidth - 64, panelTop + 108, 32);
         if ("CHAINS".equals(page)) {
             graphics.text(font, Component.literal(chainCards ? "VISUAL CHAIN CARDS" : "COMPACT GRID VIEW"), panelLeft + 30, panelTop + 124, MUTED);
         }
