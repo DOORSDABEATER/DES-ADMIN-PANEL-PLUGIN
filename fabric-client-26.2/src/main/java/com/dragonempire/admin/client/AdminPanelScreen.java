@@ -230,11 +230,14 @@ public final class AdminPanelScreen extends Screen {
     }
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+    public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick) {
+        double mouseX = event.x();
+        double mouseY = event.y();
+        int button = event.button();
         if ("CHAIN_EDITOR".equals(page) && loaded && button == 1
                 && mouseX >= panelLeft + 24 && mouseX <= panelLeft + panelWidth - 24
                 && mouseY >= contentTop + 12 && mouseY < panelTop + panelHeight - 42 && rows.size() > 4) {
-            int cellW=(panelWidth-64)/5, cellH=54, gap=6;
+            int cellW=(panelWidth-64)/5, cellH=54;
             int col=Math.min(4,Math.max(0,(int)(mouseX-panelLeft-24)/(cellW+8)));
             int row=Math.max(0,(int)(mouseY-contentTop-12)/(cellH+24));
             int stepIndex=row*5+col+4;
@@ -262,7 +265,7 @@ public final class AdminPanelScreen extends Screen {
                 }
             }
         }
-        return super.mouseClicked(mouseX, mouseY, button);
+        return super.mouseClicked(event, doubleClick);
     }
 
     @Override
