@@ -452,7 +452,7 @@ public final class AdminPanel extends JavaPlugin implements Listener, TabExecuto
                     rows.add((banned ? "UNBAN PLAYER" : "BAN PLAYER") + "|ACCOUNT|" + uid + "|BAN");
                     rows.add((target.isWhitelisted() ? "REMOVE WHITELIST" : "ADD TO WHITELIST") + "|ACCOUNT|" + uid + "|WHITELIST");
                     rows.add("PLAYER INFORMATION|ACCOUNT|" + uid + "|INFO");
-                    rows.add("BACK TO ONLINE PLAYERS|PAGE|PLAYERS_ONLINE");
+                    rows.add("BACK TO PLAYER LIST|PAGE|" + (online ? "PLAYERS_ONLINE" : "PLAYERS_OFFLINE"));
                 } catch (IllegalArgumentException ignored) { rows.add("Invalid player profile|INFO|"); }
             } else switch (pageBase) {
                 case "OVERVIEW" -> {
@@ -692,7 +692,7 @@ public final class AdminPanel extends JavaPlugin implements Listener, TabExecuto
                 String refresh = switch (action) {
                     case "CHAIN_CREATE_PROMPT","CHAIN_ADD_PROMPT","CHAIN_DELAY_PROMPT","CHAIN_RENAME_PROMPT","CHAIN_RUN","CHAIN_DELETE","CHAIN_STEP_REMOVE" -> "CHAINS";
                     case "CUSTOM_CREATE_PROMPT","CUSTOM_EDIT_PROMPT","CUSTOM_TOGGLE","CUSTOM_DELETE","CUSTOM_RUN","ABUSE" -> "ABUSE";
-                    case "ACCOUNT" -> "ACCOUNTS";
+                    case "ACCOUNT" -> "PLAYER-" + parts[2];
                     default -> "DAILY";
                 };
                 bridge.sendTo(player,"REFRESH\t"+refresh);
