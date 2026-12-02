@@ -171,6 +171,27 @@ public final class AdminPanelScreen extends Screen {
     }
 
     @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if ("CHAINS".equals(page) && loaded && button == 1
+                && mouseX >= panelLeft + 24 && mouseX <= panelLeft + panelWidth - 24
+                && mouseY >= contentTop && mouseY <= contentBottom) {
+            int cellHeight = 32, gap = 5, cellW = (panelWidth - 48) / 2;
+            int col = mouseX < panelLeft + 24 + cellW ? 0 : 1;
+            int row = (int)(mouseY - contentTop) / (cellHeight + gap);
+            int index = scrollOffset + row * 2 + col;
+            if (index >= 0 && index < rows.size()) {
+                String[] fields = rows.get(index);
+                if (fields.length > 2 && "CHAIN_SELECT".equals(fields[1])) {
+                    DESAdminClient.runAction("CHAIN_EDIT", fields[2], "");
+                    Minecraft.getInstance().gui.setScreen(new AdminPanelScreen("CHAIN_EDITOR"));
+                    return true;
+                }
+            }
+        }
+        return super.mouseClicked(mouseX, mouseY, button);
+    }
+
+    @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
         if (!loaded || rows.size() <= visibleRows || mouseX < panelLeft || mouseX > panelLeft + panelWidth
                 || mouseY < contentTop || mouseY > contentBottom) {
