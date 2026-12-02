@@ -701,7 +701,8 @@ public final class AdminPanel extends JavaPlugin implements Listener, TabExecuto
             bridge.sendTo(player,"NOTICE\tAction completed");
             if (bridge.isConnected(player)) {
                 String refresh = switch (action) {
-                    case "CHAIN_CREATE_PROMPT","CHAIN_ADD_PROMPT","CHAIN_DELAY_PROMPT","CHAIN_RENAME_PROMPT","CHAIN_RUN","CHAIN_DELETE","CHAIN_STEP_REMOVE" -> "CHAINS";
+                    case "CHAIN_CREATE_PROMPT","CHAIN_SELECT","CHAIN_RUN_SELECTED","CHAIN_RUN","CHAIN_DELETE" -> "CHAINS";
+                    case "CHAIN_EDIT","CHAIN_ADD_PROMPT","CHAIN_DELAY_PROMPT","CHAIN_RENAME_PROMPT","CHAIN_STEP_REMOVE" -> "CHAIN_EDITOR";
                     case "CUSTOM_CREATE_PROMPT","CUSTOM_EDIT_PROMPT","CUSTOM_TOGGLE","CUSTOM_DELETE","CUSTOM_RUN","ABUSE" -> "ABUSE";
                     case "ACCOUNT" -> "PLAYER-" + parts[2];
                     default -> "DAILY";
