@@ -231,6 +231,21 @@ public final class AdminPanelScreen extends Screen {
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if ("CHAIN_EDITOR".equals(page) && loaded && button == 1
+                && mouseX >= panelLeft + 24 && mouseX <= panelLeft + panelWidth - 24
+                && mouseY >= contentTop + 12 && mouseY < panelTop + panelHeight - 42 && rows.size() > 4) {
+            int cellW=(panelWidth-64)/5, cellH=54, gap=6;
+            int col=Math.min(4,Math.max(0,(int)(mouseX-panelLeft-24)/(cellW+8)));
+            int row=Math.max(0,(int)(mouseY-contentTop-12)/(cellH+24));
+            int stepIndex=row*5+col+4;
+            if(stepIndex>=4 && stepIndex<rows.size()){
+                String[] fields=rows.get(stepIndex);
+                if(fields.length>3 && "CHAIN_STEP_REMOVE".equals(fields[1])){
+                    DESAdminClient.runAction("CHAIN_STEP_REMOVE",fields[2],fields[3]);
+                    return true;
+                }
+            }
+        }
         if ("CHAINS".equals(page) && loaded && button == 1
                 && mouseX >= panelLeft + 24 && mouseX <= panelLeft + panelWidth - 24
                 && mouseY >= contentTop && mouseY <= contentBottom) {
