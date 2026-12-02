@@ -679,7 +679,8 @@ public final class AdminPanel extends JavaPlugin implements Listener, TabExecuto
                             logActivity(player,"WHITELIST",accountName(target)+" "+(add?"added":"removed"));
                         }
                         case "TP" -> {Player online=target.getPlayer();if(online!=null){player.teleport(online.getLocation());logActivity(player,"TELEPORT","Teleported to "+online.getName());}}
-                        case "INFO" -> {PlayerRecord r=record(target.getUniqueId());player.sendMessage(PREFIX+ChatColor.AQUA+accountName(target)+" | first join: "+date(r.firstJoin)+" | last join: "+date(r.lastJoin)+" | playtime: "+duration(r.totalPlayMillis)+" | deaths: "+r.deaths+" | kills: "+r.kills);}
+                        case "BRING" -> {Player online=target.getPlayer();if(online!=null){online.teleport(player.getLocation());logActivity(player,"BRING PLAYER",online.getName()+" to "+player.getName());}}
+                        case "INFO" -> {PlayerRecord r=record(target.getUniqueId());long total=r.totalPlayMillis+(r.sessionStart>0?Math.max(0,System.currentTimeMillis()-r.sessionStart):0);player.sendMessage(PREFIX+ChatColor.AQUA+accountName(target)+" | first join: "+date(r.firstJoin)+" | last join: "+date(r.lastJoin)+" | playtime: "+duration(total)+" | deaths: "+r.deaths+" | kills: "+r.kills);}
                         default -> { return; }
                     }
                 }
