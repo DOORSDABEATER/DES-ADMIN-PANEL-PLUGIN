@@ -573,6 +573,7 @@ public final class AdminPanel extends JavaPlugin implements Listener, TabExecuto
             switch (action) {
                 case "CHAIN_CREATE_PROMPT" -> ask(player,"newchain","Enter a name for your new personal chain:");
                 case "CHAIN_SELECT" -> selectedChain.put(player.getUniqueId(),parts[2]);
+                case "CHAIN_EDIT" -> selectedChain.put(player.getUniqueId(),parts[2]);
                 case "CHAIN_RUN_SELECTED" -> { String n=selectedChain.get(player.getUniqueId());Chain chain=n==null?null:profile(player.getUniqueId()).chains.get(n);if(chain!=null)execute(player,chain); }
                 case "CHAIN_ADD_PROMPT" -> ask(player,"add:"+parts[2],"Enter the command for this step (without the leading slash):");
                 case "CHAIN_DELAY_PROMPT" -> ask(player,"delay:"+parts[2],"Enter delay in seconds only (e.g. 0.5 or 1.5):");
